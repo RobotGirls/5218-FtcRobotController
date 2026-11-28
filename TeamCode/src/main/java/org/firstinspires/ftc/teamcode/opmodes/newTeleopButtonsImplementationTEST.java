@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import org.firstinspires.ftc.teamcode.mechanism.Turret;
 
 /**
  * Mecanum TeleOp with intake, transfer and flywheel. No turret yet.
@@ -26,12 +27,18 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
     /** Flywheel power. Power, not velocity, so it spins even if its encoder isn't plugged in. */
     static final double FLYWHEEL_POWER = 0.70;
     static final double INTAKE_POWER = 1.0;
+
+    static final double TURRET_POWER = 0.8;
+
     static final double TRANSFER_POWER = 1.0;
 
     private DcMotorEx frontLeft, frontRight, backLeft, backRight;
     private DcMotorEx intake;
+    private Turret turret;
+
     private DcMotorEx flywheel;
     private CRServo transfer;
+    double turretPower;
 
     @Override
     public void init() {
@@ -46,6 +53,8 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
             motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
             motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         }
+
+        turret = new Turret(hardwareMap);
 
         intake = hardwareMap.tryGet(DcMotorEx.class, "IntakeMotor");
         if (intake != null) {
@@ -84,12 +93,16 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
         if (flywheel != null) flywheel.setPower(gamepad2.y ? FLYWHEEL_POWER : 0);
 
         if (transfer != null) transfer.setPower(gamepad2.a ? TRANSFER_POWER : 0);
+        double stick = gamepad2.right_stick_x;
+        turretPower = Math.abs(stick) > 0.05 ? stick * TURRET_POWER : 0;
+        turret.setPower(turretPower);
 
         telemetry.addData("Slow mode", gamepad1.right_bumper ? "ON" : "off");
         telemetry.addData("Intake", intake == null ? "not connected" : String.format("%.2f", intakePower));
         telemetry.addData("Flywheel", flywheel == null ? "not connected"
                 : String.format("%s (%.0f ticks/s)", gamepad2.y ? "ON" : "off", flywheel.getVelocity()));
         telemetry.addData("Transfer", transfer == null ? "not connected" : (gamepad2.a ? "feeding" : "off"));
+        telemetry.addData("Turret", "%.2f (pos %d)", turretPower, turret.getCurrentPosition());
     }
 
     @Override
@@ -98,6 +111,7 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
         if (intake != null) intake.setPower(0);
         if (flywheel != null) flywheel.setPower(0);
         if (transfer != null) transfer.setPower(0);
+        turret.setPower(0);
     }
 
     /** Robot-centric mecanum drive, the same as LimelightTelop. */
