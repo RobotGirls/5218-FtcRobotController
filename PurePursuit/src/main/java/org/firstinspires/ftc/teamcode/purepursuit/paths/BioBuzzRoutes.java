@@ -151,11 +151,11 @@ public final class BioBuzzRoutes {
     // turns evenly along the leg, strafeTo keeps the heading, turn() turns by an amount the same
     // way Road Runner does, and the intake runs alongside the pickup leg like the ParallelAction.
 
-    public static final Route BLUE_MECH_SHORT = Route.builder(
-                    "BLUE Mech Short", Alliance.BLUE, new Pose2d(-10, 60, 0))
+    public static final Route BLUE_MECH_SHORT_TEST = Route.builder(
+                    "BLUE Mech Short Test", Alliance.BLUE, new Pose2d(-10, 60, 0))
             .description("Shoot, pick up at the far wall, shoot again, then leave the zone.")
             .waitSeconds(2)
-            .follow(strafeToLinearHeading("to shoot", -30, 10, 0, 0))
+            .follow(strafeToLinearHeading("to shoot", -48, 12, 0, 0))
             .waitSeconds(3)
             .marker(SHOOT, 2)
             .parallelMarker(INTAKE, 2)
@@ -167,6 +167,36 @@ public final class BioBuzzRoutes {
             .marker(SHOOT, 2)
             .follow(strafeToLinearHeading("out of zone", 40, 56, 0, 0))
             .build();
+    public static final Route BLUE_MECH_SHORT = Route.builder(
+                    "BLUE Mech Short", Alliance.BLUE, new Pose2d(-10, 60,0))
+            .description("Shoot and")
+            .follow(strafeToLinearHeading("to shoot", -58, 12, 0, 0 ))
+                    .marker(SHOOT, 3)
+                    .follow(strafeToLinearHeading("to park", 48,12,0,0))
+                    .follow(strafeToLinearHeading("to park", 60,17,0,0))
+                    .follow(strafeToLinearHeading("to park", 44,60,0,0))
+
+            .build();
+    public static final Route BLUE_CORNER_MECH = Route.builder(
+                    "Blue Cor. Mech", Alliance.NONE, new Pose2d(60, 63, 0))
+            .description("to shoot")
+            .follow(strafeToLinearHeading("to shoot", -48, 36,0,0))
+            .follow(strafeToLinearHeading("to shoot", -48, 12,0,0))
+            .follow(strafeToLinearHeading("turn to goal", -48, 12,0,0))
+            .marker(SHOOT, 3)
+            .description("to pick up from flower")
+            .follow(strafeToLinearHeading("to pick up", 48, 9,0,-90))
+            .follow(strafeToLinearHeading("to pick up", 55, 24,0,0))
+            .waitSeconds(3)
+            .description("to park")
+            .follow(strafeToLinearHeading("to park" ,40,9,40.9,180))
+
+
+            .build();
+
+
+
+
 
     public static final Route RED_MECH_SHORT = Route.builder(
                     "RED Mech Short", Alliance.RED, new Pose2d(56, -34, 0))
