@@ -6,14 +6,24 @@ import androidx.annotation.NonNull;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.acmerobotics.roadrunner.Action;
+import com.acmerobotics.roadrunner.Pose2d;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.util.RobotLog;
 
+import org.firstinspires.ftc.teamcode.mechanism.Turret;
 import org.firstinspires.ftc.teamcode.purepursuit.MechanismBindings;
+import org.firstinspires.ftc.teamcode.purepursuit.PurePursuitPath;
 import org.firstinspires.ftc.teamcode.purepursuit.Route;
-import org.firstinspires.ftc.teamcode.purepursuit.paths.BioBuzzRoutes;
 import org.firstinspires.ftc.teamcode.purepursuitautos.PurePursuitAutoBase;
+
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetSocketAddress;
+import java.net.SocketTimeoutException;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Runs BioBuzzRoutes.LM2_BLUE_STANDARD_MECH with pure pursuit. At each "shoot" marker it spins up
@@ -24,121 +34,273 @@ import org.firstinspires.ftc.teamcode.purepursuitautos.PurePursuitAutoBase;
  * spin-up and just feed, so the auto still runs before the flywheel is on the robot.
  */
 @Config
-@Autonomous(name = "LM2: Blue Standard Mech Auto", group = "Biobuzz Autos")
+@Autonomous(name = "LM2: Blue Standard Mech Auto wassap", group = "Biobuzz Autos")
 public class lm2BlueStandardMechAuto extends PurePursuitAutoBase {
     // same numbers as integrateMechAuto / the TeleOp
-    public static double FlywheelMotor_VELOCITY = 1250;
-    public static double FlywheelMotor_READY_VELOCITY = 1200;
-    /** Feed anyway if the FlywheelMotor hasn't reached speed by now, instead of waiting forever. */
-    public static double MAX_SPIN_UP_SECONDS = 3;
-    public static double FEED_SECONDS = 2;
-    /** Intake power while feeding the flywheel (kept from the original code). */
-    public static double FEED_POWER = 1.0;
-    /** Intake power and time while picking up at an "intake" marker; spins like B in the TeleOp. */
-    public static double INTAKE_POWER = 1.0;
-    public static double INTAKE_SECONDS = 3;
 
-    private DcMotorEx FlywheelMotor;
-    private DcMotor IntakeMotor;
+    /** Intake power: intake steps spin like B in the TeleOp, outtake steps like X. */
+    public static double INTAKE_POWER = 0.8;
+    public static double LAUNCHER_POWER = 0.6;
+    /** A launcher step that winds up shoots once the launcher has spun this long. */
+    public static double LAUNCHER_WIND_UP_SECONDS = 1.5;
+    /** Placeholder: 0 keeps the turret still, so turret steps just wait. */
+    public static double TURRET_POWER = 0;
+
+    /** UDP port the FieldViewer sends mechanism settings to when "Send live to robot" is on. */
+    private static final int LIVE_PORT = 11118;
+
+    public static final Route ROUTE = Route.builder(
+                    "LM2: Blue Standard Mech copy", Route.Alliance.NONE, new Pose2d(-62, 12, Math.toRadians(0)))
+            .description("Built in the FieldViewer")
+            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy")
+                    .to(-48, 12)
+                    .reversed()
+                    .fixedHeading(Math.toRadians(0))
+                    .build())
+            .marker("launcher 1", 2)
+            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 2")
+                    .to(-55, 56)
+                    .reversed()
+                    .linearHeading(Math.toRadians(0), Math.toRadians(180))
+                    .build())
+            .marker("intake 1 (in)", 2)
+            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 3")
+                    .to(36, 36)
+                    .to(36, 12)
+                    .reversed()
+                    .fixedHeading(Math.toRadians(180))
+                    .build())
+            .marker("turret 1", 1)
+            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 4")
+                    .to(60, 19)
+                    .reversed()
+                    .linearHeading(Math.toRadians(180), Math.toRadians(45))
+                    .build())
+            .marker("intake 2 (in)", 2)
+            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 5")
+                    .to(43, 12)
+                    .reversed()
+                    .fixedHeading(Math.toRadians(45))
+                    .build())
+            .marker("launcher 2", 2)
+            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 6")
+                    .to(-21, 60)
+                    .reversed()
+                    .fixedHeading(Math.toRadians(45))
+                    .build())
+            .marker("intake 3 (in)", 2)
+            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 7")
+                    .to(30, 60)
+                    .reversed()
+                    .fixedHeading(Math.toRadians(45))
+                    .build())
+            .build();
+
+    private DcMotorEx intake, launcher;
+    private Turret turret;
+    /** When the launcher started spinning for a wind-up, or -1. */
+    private long windUpStart = -1;
+    private volatile boolean listening;
 
     @Override
     protected Route route() {
-        return BioBuzzRoutes.LM2_BLUE_STANDARD_MECH;
+        return ROUTE;
     }
 
     @Override
     protected void initMechanisms() {
-        // tryGet: a motor that isn't in the config is just skipped instead of crashing init
-        FlywheelMotor = hardwareMap.tryGet(DcMotorEx.class, "FlywheelMotor");
-        IntakeMotor = hardwareMap.tryGet(DcMotor.class, "IntakeMotor");
-
-        if (FlywheelMotor != null) {
-            FlywheelMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-            FlywheelMotor.setVelocityPIDFCoefficients(40, 0, 0, 12.5);
-        } else {
-            telemetry.log().add("FlywheelMotor not in the config: shoot steps just feed");
+        // the names already used in the robot code; whichever is in the config is used
+        intake = find("intake", "IntakeMotor");
+        if (intake != null) {
+            // same direction as the TeleOp: + intakes (B), - outtakes (X)
+            intake.setDirection(DcMotorSimple.Direction.REVERSE);
+            intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         }
-        if (IntakeMotor != null) {
-            IntakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        } else {
-            telemetry.log().add("IntakeMotor not in the config: intake steps just wait");
+        launcher = find("launcher", "FlywheelMotor");
+        if (launcher != null) {
+            launcher.setDirection(DcMotorSimple.Direction.FORWARD);
+            launcher.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         }
+        if (hardwareMap.tryGet(DcMotor.class, "turret") != null) {
+            turret = new Turret(hardwareMap);
+        }
+        note("Intake", intake);
+        note("Launcher", launcher);
+        if (turret == null) {
+            telemetry.log().add("Turret not connected: its steps just wait");
+        }
+        startLiveListener();
     }
 
     @Override
     protected MechanismBindings<Action> mechanisms() {
         return new MechanismBindings<Action>()
-                .register(BioBuzzRoutes.SHOOT, ShootAction::new)
-                .register(BioBuzzRoutes.INTAKE, IntakeAction::new);
+                .register("launcher 1", () -> shoot(2))
+                .register("intake 1 (in)", () -> runIntake(1, 2))
+                .register("turret 1", () -> runTurret(1))
+                .register("intake 2 (in)", () -> runIntake(1, 2))
+                .register("launcher 2", () -> shoot(2))
+                .register("intake 3 (in)", () -> runIntake(1, 2));
     }
 
     @Override
     protected void stopMechanisms() {
-        if (FlywheelMotor != null) {
-            FlywheelMotor.setVelocity(0);
-        }
-        if (IntakeMotor != null) {
-            IntakeMotor.setPower(0);
-        }
+        listening = false;
+        if (intake != null) intake.setPower(0);
+        if (launcher != null) launcher.setPower(0);
+        if (turret != null) turret.setPower(0);
     }
 
-    /** Spin up the flywheel (if there is one), then run the intake to feed it. */
-    private class ShootAction implements Action {
-        private long spinUpStart = -1;
-        private long feedStart = -1;
+    // ---- mechanism steps ----------------------------------------------------------------
 
-        @Override
-        public boolean run(@NonNull TelemetryPacket p) {
-            long now = System.nanoTime();
-            if (spinUpStart < 0) {
-                spinUpStart = now;
-                if (FlywheelMotor != null) {
-                    FlywheelMotor.setVelocity(FlywheelMotor_VELOCITY);
-                }
-            }
+    /** Runs the intake for a while: direction 1 intakes (B in the TeleOp), -1 outtakes (X). */
+    private Action runIntake(final int direction, final double seconds) {
+        return new Timed(seconds) {
+            @Override void start() { if (intake != null) intake.setPower(direction * INTAKE_POWER); }
+            @Override void end() { if (intake != null) intake.setPower(0); }
+        };
+    }
 
-            if (feedStart < 0) {
-                if (FlywheelMotor != null) {
-                    p.put("flywheel velocity", FlywheelMotor.getVelocity());
-                    boolean ready = FlywheelMotor.getVelocity() >= FlywheelMotor_READY_VELOCITY;
-                    if (!ready && (now - spinUpStart) / 1e9 < MAX_SPIN_UP_SECONDS) {
+    /** Starts the launcher spinning during the drive to a shot; the shot waits for the rest. */
+    private Action windUp() {
+        return packet -> {
+            if (launcher != null) launcher.setPower(-LAUNCHER_POWER);
+            windUpStart = System.nanoTime();
+            return false;
+        };
+    }
+
+    /** Shoots for a while; after a wind-up, first waits until the launcher has spun long enough. */
+    private Action shoot(final double seconds) {
+        return new Action() {
+            private Timed shot;
+
+            @Override
+            public boolean run(TelemetryPacket packet) {
+                if (shot == null) {
+                    if (windUpStart >= 0 && (System.nanoTime() - windUpStart) / 1e9 < LAUNCHER_WIND_UP_SECONDS) {
+                        packet.put("launcher", "winding up");
                         return true;
                     }
+                    shot = new Timed(seconds) {
+                        @Override void start() { if (launcher != null) launcher.setPower(-LAUNCHER_POWER); }
+                        @Override void end() {
+                            if (launcher != null) launcher.setPower(0);
+                            windUpStart = -1;
+                        }
+                    };
                 }
-                feedStart = now;
-                if (IntakeMotor != null) {
-                    IntakeMotor.setPower(FEED_POWER);
-                }
+                return shot.run(packet);
             }
+        };
+    }
 
-            if ((now - feedStart) / 1e9 < FEED_SECONDS) {
+    /** Turret placeholder: runs at TURRET_POWER (0 for now) for a while. */
+    private Action runTurret(final double seconds) {
+        return new Timed(seconds) {
+            @Override void start() { if (turret != null) turret.setPower(TURRET_POWER); }
+            @Override void end() { if (turret != null) turret.setPower(0); }
+        };
+    }
+
+    /** Calls start(), waits, then calls end(). */
+    private abstract static class Timed implements Action {
+        private final double seconds;
+        private long startedAt = -1;
+
+        Timed(double seconds) {
+            this.seconds = seconds;
+        }
+
+        abstract void start();
+
+        abstract void end();
+
+        @Override
+        public boolean run(TelemetryPacket packet) {
+            if (startedAt < 0) {
+                startedAt = System.nanoTime();
+                start();
+            }
+            if ((System.nanoTime() - startedAt) / 1e9 < seconds) {
                 return true;
             }
-            stopMechanisms();
+            end();
             return false;
         }
     }
 
-    /** Runs the intake for INTAKE_SECONDS while the robot drives to pick up. */
-    private class IntakeAction implements Action {
-        private long start = -1;
+    // ---- hardware -----------------------------------------------------------------------
 
-        @Override
-        public boolean run(@NonNull TelemetryPacket p) {
-            if (IntakeMotor == null) {
-                return false;
+    /** The first of these motor names that is in the robot config, or null. */
+    private DcMotorEx find(String... names) {
+        for (String name : names) {
+            DcMotorEx motor = hardwareMap.tryGet(DcMotorEx.class, name);
+            if (motor != null) {
+                return motor;
             }
-            long now = System.nanoTime();
-            if (start < 0) {
-                start = now;
-                // the motor isn't reversed here, so B's intake direction is negative power
-                IntakeMotor.setPower(-INTAKE_POWER);
+        }
+        return null;
+    }
+
+    private void note(String what, DcMotorEx motor) {
+        if (motor == null) {
+            telemetry.log().add(what + " not connected: its steps just wait");
+        }
+    }
+
+    // ---- live settings from the FieldViewer ---------------------------------------------
+
+    /**
+     * Listens for "FIELDVIEWER_MECH key=value;..." from the FieldViewer while this OpMode runs.
+     * Nothing is sent unless "Send live to robot" is on in its Mechanisms card.
+     */
+    private void startLiveListener() {
+        listening = true;
+        Thread thread = new Thread(() -> {
+            try (DatagramSocket socket = new DatagramSocket(null)) {
+                socket.setReuseAddress(true);
+                socket.bind(new InetSocketAddress(LIVE_PORT));
+                socket.setSoTimeout(250);
+                byte[] buffer = new byte[512];
+                while (listening && !isStopRequested()) {
+                    DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
+                    try {
+                        socket.receive(packet);
+                    } catch (SocketTimeoutException e) {
+                        continue;
+                    }
+                    apply(new String(packet.getData(), 0, packet.getLength(), StandardCharsets.UTF_8));
+                }
+            } catch (Exception e) {
+                RobotLog.ww("PPLM2BlueStandardMechCopy", "live mechanism settings off: %s", e);
             }
-            if ((now - start) / 1e9 < INTAKE_SECONDS) {
-                return true;
+        }, "PPLM2BlueStandardMechCopy live settings");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private static void apply(String message) {
+        if (!message.startsWith("FIELDVIEWER_MECH ")) {
+            return;
+        }
+        for (String pair : message.substring("FIELDVIEWER_MECH ".length()).split(";")) {
+            String[] kv = pair.split("=");
+            if (kv.length != 2) {
+                continue;
             }
-            IntakeMotor.setPower(0);
-            return false;
+            try {
+                double value = Double.parseDouble(kv[1].trim());
+                switch (kv[0].trim()) {
+                    case "intakePower": INTAKE_POWER = value; break;
+                    case "launcherPower": LAUNCHER_POWER = value; break;
+                    case "windUpSeconds": LAUNCHER_WIND_UP_SECONDS = value; break;
+                    case "turretPower": TURRET_POWER = value; break;
+                    default: break;
+                }
+            } catch (NumberFormatException ignored) {
+                // a garbled packet just changes nothing
+            }
         }
     }
 }
