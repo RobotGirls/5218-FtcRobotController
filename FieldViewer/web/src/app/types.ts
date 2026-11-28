@@ -127,10 +127,35 @@ export interface LiveStatus {
   text: string;
 }
 
+export type MechKind = 'intake' | 'launcher' | 'turret';
+
+/** A mechanism run at a path editor point. */
+export interface SketchMech {
+  kind: MechKind;
+  /** true: the robot stops while it runs; false: it runs during the drive to the next point */
+  stop: boolean;
+  seconds: number;
+  /** intake: outtake direction (X in the TeleOp) instead of intake (B) */
+  out?: boolean;
+  /** launcher: spin up during the drive to this point */
+  windUp?: boolean;
+}
+
+/** Mechanisms card values: power for the generated OpMode, times as defaults for new steps. */
+export interface MechanismSettings {
+  intakePower: number;
+  intakeSeconds: number;
+  launcherPower: number;
+  shootSeconds: number;
+  windUpSeconds: number;
+  turretPower: number;
+  turretSeconds: number;
+}
+
 export interface SketchRequest {
   name: string;
-  /** [x, y, speed override or null, lookahead override or null] */
-  points: [number, number, number | null, number | null][];
+  /** [x, y, speed override or null, lookahead override or null, turn-to heading (rad) or null, mechanisms] */
+  points: [number, number, number | null, number | null, number | null, SketchMech[]][];
   reversed: boolean;
   moveSpeed: number;
   followDistance: number;
@@ -138,6 +163,7 @@ export interface SketchRequest {
   startHeading: number | null;
   endHeading: number | null;
   fixedHeading: number | null;
+  mechanisms: { intakePower: number; launcherPower: number; windUpSeconds: number; turretPower: number };
 }
 
 /** Default tuning, read from the Java Params classes. */

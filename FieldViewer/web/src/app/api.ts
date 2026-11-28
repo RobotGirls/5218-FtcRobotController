@@ -57,3 +57,8 @@ export function subscribeLive(
   events.addEventListener('status', (e) => onStatus(JSON.parse((e as MessageEvent<string>).data) as LiveStatus));
   return () => events.close();
 }
+
+/** Sends mechanism power to a running FieldViewer-made OpMode (only while "Send live to robot" is on). */
+export function sendMechanismsLive(settings: { intakePower: number; launcherPower: number; windUpSeconds: number; turretPower: number }): Promise<{ sent: boolean; reason?: string }> {
+  return postJson<{ sent: boolean; reason?: string }>('/api/live/mechanisms', settings);
+}

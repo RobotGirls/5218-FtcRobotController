@@ -5,9 +5,12 @@ import { emptySeries, TelemetryChart, type Series } from './chart.js';
 import { FieldView, type Ghost, type Layers, type Scene } from './field.js';
 import { download, parseRecording, Recorder, recordingToSim, slug } from './recording.js';
 import { freePoint, snapPoint, type SnapGuide } from './snap.js';
+import { MechanismPanel } from './mechanisms.js';
 import { TuningPanel } from './tuning.js';
 import {
   F,
+  type MechKind,
+  type SketchMech,
   type Frame,
   type LiveFrame,
   type RobotTuning,
@@ -33,7 +36,14 @@ interface SketchPoint {
   y: number;
   speed: number | null;
   lookahead: number | null;
+  /** degrees to turn to while driving to this point, or null */
+  turnTo: number | null;
+  /** mechanisms run at this point, at most one of each kind */
+  mechs: SketchMech[];
 }
+
+const MECH_NAMES: Record<MechKind, string> = { intake: 'Intake', launcher: 'Launcher', turret: 'Turret' };
+const MECH_ORDER: MechKind[] = ['intake', 'launcher', 'turret'];
 const REC = 'rec:';
 
 const state = {
@@ -93,6 +103,7 @@ const state = {
 let field: FieldView;
 let chart: TelemetryChart;
 let tuning: TuningPanel;
+let mechanisms: MechanismPanel;
 const recorder = new Recorder();
 let dirty = true;
 let backendDown = false;
@@ -122,6 +133,10 @@ async function init(): Promise<void> {
       field = new FieldView(canvas, data.field);
       field.onChange = invalidate;
       tuning = new TuningPanel($('tuning'), defaults, onTuningChanged);
+      // mechanism power only changes the generated OpMode, so rerun just the sketch
+      mechanisms = new MechanismPanel($('mech-settings'), $('mech-live-status'), () => {
+        if (state.selected === SKETCH) scheduleSketch(200);
+      });
       break;
     } catch {
       $('backend-banner').hidden = false;
@@ -413,13 +428,15 @@ async function runSketch(): Promise<void> {
   const radians = (deg: number | null) => (deg === null ? null : (deg * Math.PI) / 180);
   await runSim(() => simulateSketch({
     name: sk.name,
-    points: sk.points.map((p) => [p.x, p.y, p.speed, p.lookahead]),
+    // the start can't turn on the way to itself
+    points: sk.points.map((p, i) => [p.x, p.y, p.speed, p.lookahead, i === 0 ? null : radians(p.turnTo), p.mechs]),
     reversed: sk.reversed,
     moveSpeed: sk.speed,
     followDistance: sk.lookahead,
     startHeading: radians(sk.startHeading),
     endHeading: radians(sk.endHeading),
     fixedHeading: radians(sk.fixedHeading),
+    mechanisms: mechanisms.powers(),
   }, state.holonomic, tuning.tuning()));
 }
 
@@ -467,11 +484,13 @@ function editAsSketch(route: RouteInfo): void {
   sk.speed = follows[0]?.speed ?? 0.6;
   sk.lookahead = follows[0]?.lookahead ?? 16;
   // each leg's speed / lookahead becomes a per-point setting where it differs from the first leg
-  sk.points = [{ x: route.start[0], y: route.start[1], speed: null, lookahead: null },
+  sk.points = [{ x: route.start[0], y: route.start[1], speed: null, lookahead: null, turnTo: null, mechs: [] },
     ...follows.flatMap((leg) => leg.points.map((p) => ({
       x: p[0], y: p[1],
       speed: leg.speed === sk.speed ? null : leg.speed,
       lookahead: leg.lookahead === sk.lookahead ? null : leg.lookahead,
+      turnTo: null,
+      mechs: [] as SketchMech[],
     })))];
   sk.name = `${route.name} copy`;
   sk.reversed = follows[0]?.reversed ?? false;
@@ -1019,8 +1038,16 @@ function wireControls(): void {
       toast('Add at least two points first', true);
       return;
     }
-    void copy(java, 'Copied the route as Java');
+    // the class name is on the "public class" line; the file has to be named after it
+    const cls = /public class (\w+)/.exec(java)?.[1] ?? 'PPMyRoute';
+    void copy(java, `Copied ${cls}.java: paste it into a new file named ${cls}.java in TeamCode/.../purepursuitautos`);
   });
+
+  // Mechanisms card; "Send live to robot" always starts off
+  const live = $<HTMLInputElement>('mech-live');
+  live.checked = false;
+  live.addEventListener('change', () => mechanisms.setLive(live.checked));
+  $('mech-reset').addEventListener('click', () => mechanisms.reset());
 
   $('tune-copy').addEventListener('click', () => void copy(tuning.java(), 'Copied the tuning as Java'));
   $('tune-reset').addEventListener('click', () => tuning.reset());
@@ -1199,7 +1226,7 @@ function wireCanvas(): void {
         remember();
         const a = state.sketch.points[mid];
         const b = state.sketch.points[mid + 1];
-        state.sketch.points.splice(mid + 1, 0, { x: round((a.x + b.x) / 2), y: round((a.y + b.y) / 2), speed: null, lookahead: null });
+        state.sketch.points.splice(mid + 1, 0, { x: round((a.x + b.x) / 2), y: round((a.y + b.y) / 2), speed: null, lookahead: null, turnTo: null, mechs: [] });
         selectPoint(mid + 1);
         state.drag = mid + 1;
         gesture = { kind: 'point', x: e.clientX, y: e.clientY, moved: true };
@@ -1208,7 +1235,7 @@ function wireCanvas(): void {
         remember();
         const [x, y] = snapAt(point, 'new', e.altKey);
         state.snapPreview = null;
-        state.sketch.points.push({ x, y, speed: null, lookahead: null });
+        state.sketch.points.push({ x, y, speed: null, lookahead: null, turnTo: null, mechs: [] });
         selectPoint(state.sketch.points.length - 1);
         void runSketch();
       }
@@ -1404,7 +1431,7 @@ function sketchVecs(): Vec[] {
 }
 
 function clonePoints(points: SketchPoint[]): SketchPoint[] {
-  return points.map((p) => ({ ...p }));
+  return points.map((p) => ({ ...p, mechs: p.mechs.map((m) => ({ ...m })) }));
 }
 
 function selectPoint(index: number): void {
@@ -1465,7 +1492,7 @@ function insertAfter(index: number): void {
     y = a.y + (dy / length) * 12;
   }
   remember();
-  points.splice(index + 1, 0, { x: clampField(round(x)), y: clampField(round(y)), speed: null, lookahead: null });
+  points.splice(index + 1, 0, { x: clampField(round(x)), y: clampField(round(y)), speed: null, lookahead: null, turnTo: null, mechs: [] });
   state.selectedPoint = index + 1;
   void runSketch();
 }
@@ -1503,7 +1530,11 @@ function renderEditor(): void {
       label.append(input);
       row.append(label);
     }
-    row.append(p.speed !== null || p.lookahead !== null ? el('span', 'wp-flag') : el('span'));
+    // ⚙ for a point with mechanisms or a turn, a dot for speed / lookahead overrides
+    const flag = p.mechs.length || (i > 0 && p.turnTo !== null) ? el('span', 'wp-mech', '⚙')
+      : p.speed !== null || p.lookahead !== null ? el('span', 'wp-flag') : el('span');
+    if (p.mechs.length) flag.title = p.mechs.map((m) => MECH_NAMES[m.kind]).join(', ');
+    row.append(flag);
     const del = el('button', 'wp-del', '×') as HTMLButtonElement;
     del.title = 'Delete this point';
     del.addEventListener('click', (e) => {
@@ -1557,6 +1588,109 @@ function renderPointDetail(): void {
   setText('sk-pt-look-val', `${p.lookahead ?? state.sketch.lookahead} in`);
   $<HTMLButtonElement>('sk-up').disabled = i <= 0;
   $<HTMLButtonElement>('sk-down').disabled = i >= state.sketch.points.length - 1;
+
+  // the start isn't driven to, so it can't turn on the way
+  const turnOn = $<HTMLInputElement>('sk-pt-turn-on');
+  const turn = $<HTMLInputElement>('sk-pt-turn');
+  turnOn.disabled = isStart;
+  turnOn.checked = !isStart && p.turnTo !== null;
+  turn.disabled = isStart || p.turnTo === null;
+  if (p.turnTo !== null && document.activeElement !== turn) turn.value = String(p.turnTo);
+
+  $('sk-mech-menu').querySelectorAll<HTMLInputElement>('input[data-mech]').forEach((box) => {
+    box.checked = p.mechs.some((m) => m.kind === box.dataset.mech);
+  });
+  renderMechs(p);
+}
+
+/** The selected point's mechanisms, each with its own options. */
+function renderMechs(p: SketchPoint): void {
+  const list = $('sk-mechs');
+  list.replaceChildren();
+  const ordered = [...p.mechs].sort((a, b) => MECH_ORDER.indexOf(a.kind) - MECH_ORDER.indexOf(b.kind));
+  for (const mech of ordered) {
+    const item = el('div', 'mech-item');
+    const head = el('div', 'mech-item-head');
+    head.append(el('span', '', MECH_NAMES[mech.kind]));
+    const remove = el('button', '', '×') as HTMLButtonElement;
+    remove.title = `Remove ${MECH_NAMES[mech.kind]} from this point`;
+    remove.addEventListener('click', () => toggleMech(mech.kind, false));
+    head.append(remove);
+    item.append(head);
+
+    if (mech.kind === 'intake') {
+      item.append(segmented([['in', 'Intake (B)'], ['out', 'Outtake (X)']], mech.out ? 'out' : 'in',
+        (v) => updateMech(mech.kind, { out: v === 'out' })));
+    }
+    item.append(segmented([['stop', 'Stop & run'], ['drive', 'While driving']], mech.stop ? 'stop' : 'drive',
+      (v) => updateMech(mech.kind, { stop: v === 'stop' })));
+    if (mech.kind === 'launcher') {
+      const wind = el('label', 'toggle');
+      wind.title = 'Start the launcher during the drive to this point so it shoots as soon as it has spun the wind-up time';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = !!mech.windUp;
+      box.addEventListener('change', () => updateMech(mech.kind, { windUp: box.checked }));
+      wind.append(box, el('span'), document.createTextNode(`Wind-up (${mechanisms.settings().windUpSeconds} s)`));
+      item.append(wind);
+    }
+    const time = el('label', 'mech-time');
+    time.append(document.createTextNode(mech.kind === 'launcher' ? 'Shoot time' : mech.kind === 'turret' ? 'Wait time' : 'Time'));
+    const seconds = document.createElement('input');
+    seconds.type = 'number';
+    seconds.className = 'input mono heading-input';
+    seconds.min = '0';
+    seconds.max = '15';
+    seconds.step = '0.1';
+    seconds.value = String(mech.seconds);
+    seconds.addEventListener('change', () => {
+      const value = Number(seconds.value);
+      if (Number.isFinite(value) && value >= 0) updateMech(mech.kind, { seconds: value });
+    });
+    time.append(seconds, el('span', 'unit', 's'));
+    item.append(time);
+    list.append(item);
+  }
+}
+
+/** A small segmented control; onPick gets the chosen value. */
+function segmented(options: [string, string][], value: string, onPick: (value: string) => void): HTMLElement {
+  const group = el('div', 'segmented small');
+  for (const [key, label] of options) {
+    const button = el('button', key === value ? 'active' : '', label) as HTMLButtonElement;
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      if (key !== value) onPick(key);
+    });
+    group.append(button);
+  }
+  return group;
+}
+
+/** Adds or removes one mechanism at the selected point. */
+function toggleMech(kind: MechKind, on: boolean): void {
+  const i = state.selectedPoint;
+  const p = state.sketch.points[i];
+  if (!p) return;
+  const has = p.mechs.some((m) => m.kind === kind);
+  if (on === has) return;
+  remember();
+  const mechs = on
+    ? [...p.mechs, { kind, stop: true, seconds: mechanisms.defaultSeconds(kind), out: false, windUp: false }]
+    : p.mechs.filter((m) => m.kind !== kind);
+  state.sketch.points[i] = { ...p, mechs };
+  renderEditor();
+  scheduleSketch(0);
+}
+
+function updateMech(kind: MechKind, change: Partial<SketchMech>): void {
+  const i = state.selectedPoint;
+  const p = state.sketch.points[i];
+  if (!p) return;
+  remember();
+  state.sketch.points[i] = { ...p, mechs: p.mechs.map((m) => (m.kind === kind ? { ...m, ...change } : m)) };
+  renderPointDetail();
+  scheduleSketch(0);
 }
 
 /** Puts the path settings controls in line with state.sketch (after "Edit as sketch"). */
@@ -1604,6 +1738,42 @@ function wireEditor(): void {
   };
   wireOverride('speed', 'sk-pt-speed-on', 'sk-pt-speed');
   wireOverride('lookahead', 'sk-pt-look-on', 'sk-pt-look');
+
+  // turn while driving to the selected point
+  const turnOn = $<HTMLInputElement>('sk-pt-turn-on');
+  const turn = $<HTMLInputElement>('sk-pt-turn');
+  const setTurn = (value: number | null) => {
+    const i = state.selectedPoint;
+    if (i <= 0) return;
+    remember();
+    state.sketch.points[i] = { ...state.sketch.points[i], turnTo: value };
+    if (value !== null && !state.holonomic) {
+      toast('Turning while driving needs a mecanum drive, so this path will simulate as mecanum');
+    }
+    renderEditor();
+    scheduleSketch(0);
+  };
+  turnOn.addEventListener('change', () => setTurn(turnOn.checked ? Number(turn.value) || 0 : null));
+  turn.addEventListener('change', () => {
+    if (turnOn.checked) setTurn(Number(turn.value) || 0);
+  });
+
+  // Add mechanism: a menu of checkboxes, as many as you like per point
+  const menu = $('sk-mech-menu');
+  const addButton = $<HTMLButtonElement>('sk-mech-add');
+  const showMenu = (open: boolean) => {
+    menu.hidden = !open;
+    addButton.setAttribute('aria-expanded', String(open));
+  };
+  addButton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    showMenu(menu.hidden);
+  });
+  menu.addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', () => showMenu(false));
+  menu.querySelectorAll<HTMLInputElement>('input[data-mech]').forEach((box) => {
+    box.addEventListener('change', () => toggleMech(box.dataset.mech as MechKind, box.checked));
+  });
 
   $('sk-up').addEventListener('click', () => movePoint(state.selectedPoint, state.selectedPoint - 1));
   $('sk-down').addEventListener('click', () => movePoint(state.selectedPoint, state.selectedPoint + 1));

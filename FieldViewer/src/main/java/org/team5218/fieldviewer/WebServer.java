@@ -106,6 +106,7 @@ final class WebServer {
             live.stop();
             sendJson(ex, "{\"ok\":true}");
         }));
+        server.createContext("/api/live/mechanisms", ex -> safely(ex, () -> sendJson(ex, sendMechanisms(readJson(ex)))));
         server.createContext("/api/live/events", this::liveEvents);
         server.createContext("/api/live/limelight", this::limelightStream);
         server.createContext("/field-dark.png", ex -> safely(ex, () -> send(ex, 200, "image/png", darkFieldPng)));
@@ -190,12 +191,22 @@ final class WebServer {
         if (request.get("sketch") instanceof Map) {
             Map<String, Object> s = (Map<String, Object>) request.get("sketch");
             Sketch sketch = new Sketch();
-            // each point is [x, y] or [x, y, speed or null, lookahead or null]
+            // each point is [x, y, speed or null, lookahead or null, turnTo (rad) or null, [mechanisms]]
             for (Object p : (List<Object>) s.get("points")) {
                 List<Object> point = (List<Object>) p;
                 sketch.add(((Number) point.get(0)).doubleValue(), ((Number) point.get(1)).doubleValue(),
                         point.size() > 2 ? optionalNumber(point.get(2)) : null,
-                        point.size() > 3 ? optionalNumber(point.get(3)) : null);
+                        point.size() > 3 ? optionalNumber(point.get(3)) : null,
+                        point.size() > 4 ? optionalNumber(point.get(4)) : null,
+                        point.size() > 5 ? mechs(point.get(5)) : null);
+            }
+            if (s.get("mechanisms") instanceof Map) {
+                Map<String, Object> m = (Map<String, Object>) s.get("mechanisms");
+                Sketch.Settings settings = sketch.settings;
+                settings.intakePower = number(m.get("intakePower"), settings.intakePower);
+                settings.launcherPower = number(m.get("launcherPower"), settings.launcherPower);
+                settings.windUpSeconds = number(m.get("windUpSeconds"), settings.windUpSeconds);
+                settings.turretPower = number(m.get("turretPower"), settings.turretPower);
             }
             sketch.reversed = Boolean.TRUE.equals(s.get("reversed"));
             sketch.name = s.get("name") instanceof String ? (String) s.get("name") : "";
@@ -322,6 +333,63 @@ final class WebServer {
 
     private static Double optionalNumber(Object value) {
         return value instanceof Number ? ((Number) value).doubleValue() : null;
+    }
+
+    private static double number(Object value, double fallback) {
+        return value instanceof Number ? ((Number) value).doubleValue() : fallback;
+    }
+
+    /** A point's mechanisms: [{kind, stop, seconds, out, windUp}, ...]; unknown kinds are skipped. */
+    @SuppressWarnings("unchecked")
+    private static List<Sketch.Mech> mechs(Object value) {
+        List<Sketch.Mech> mechs = new ArrayList<>();
+        if (!(value instanceof List)) {
+            return mechs;
+        }
+        for (Object o : (List<Object>) value) {
+            if (!(o instanceof Map)) {
+                continue;
+            }
+            Map<String, Object> m = (Map<String, Object>) o;
+            Sketch.Kind kind;
+            try {
+                kind = Sketch.Kind.valueOf(String.valueOf(m.get("kind")).toUpperCase(java.util.Locale.US));
+            } catch (IllegalArgumentException e) {
+                continue;
+            }
+            mechs.add(new Sketch.Mech(kind, !Boolean.FALSE.equals(m.get("stop")), number(m.get("seconds"), 1),
+                    Boolean.TRUE.equals(m.get("out")), Boolean.TRUE.equals(m.get("windUp"))));
+        }
+        return mechs;
+    }
+
+    // ---- live mechanism settings ---------------------------------------------------------------
+
+    /** Robot port a FieldViewer-made OpMode listens on for live mechanism settings. */
+    private static final int MECHANISM_LIVE_PORT = 11118;
+
+    /**
+     * Sends mechanism settings to the robot once ({"intakePower": ..., ...}). The UI only calls
+     * this while its "Send live to robot" toggle is on.
+     */
+    @SuppressWarnings("unchecked")
+    private String sendMechanisms(Map<String, Object> request) throws IOException {
+        if (liveHost.isEmpty() || !live.isRunning()) {
+            return "{\"sent\":false,\"reason\":\"not connected to the robot (Live mode)\"}";
+        }
+        StringBuilder msg = new StringBuilder("FIELDVIEWER_MECH ");
+        for (String key : new String[] {"intakePower", "launcherPower", "windUpSeconds", "turretPower"}) {
+            Object value = request.get(key);
+            if (value instanceof Number) {
+                msg.append(key).append('=').append(Json.num(((Number) value).doubleValue())).append(';');
+            }
+        }
+        byte[] bytes = msg.toString().getBytes(StandardCharsets.UTF_8);
+        try (java.net.DatagramSocket socket = new java.net.DatagramSocket()) {
+            socket.send(new java.net.DatagramPacket(bytes, bytes.length,
+                    new InetSocketAddress(liveHost, MECHANISM_LIVE_PORT)));
+        }
+        return "{\"sent\":true}";
     }
 
     // ---- tuning -------------------------------------------------------------------------------

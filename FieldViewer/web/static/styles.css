@@ -529,3 +529,29 @@ details.sub > *:not(summary) { margin-bottom: 10px; }
 .heading-input { padding: 4px 7px; font-size: 12px; text-align: right; }
 .heading-input:disabled { opacity: 0.4; }
 .unit { color: var(--faint); font-size: 12px; }
+
+/* path editor: turn while driving and mechanisms at a point */
+.turn-row { font-size: 12px; }
+.turn-row .toggle { color: var(--muted); }
+.mech-add { position: relative; }
+.mech-add > .btn { width: 100%; justify-content: center; }
+.mech-menu {
+  position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); display: grid; gap: 8px; padding: 10px 12px;
+  border-radius: 10px; background: var(--panel); border: 1px solid var(--border-strong); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+}
+.mech-menu[hidden] { display: none; }
+.mech-list { display: grid; gap: 6px; }
+.mech-item {
+  display: grid; gap: 6px; padding: 8px; border-radius: 8px; font-size: 12px;
+  background: rgba(34, 211, 238, 0.05); border: 1px solid rgba(34, 211, 238, 0.22);
+}
+.mech-item-head { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+.mech-item-head button { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px; padding: 0 2px; }
+.mech-item-head button:hover { color: var(--red); }
+.mech-item .segmented { display: flex; }
+.mech-item .segmented button { flex: 1; }
+.mech-time { display: grid; grid-template-columns: 1fr 70px 12px; gap: 6px; align-items: center; color: var(--muted); }
+.mech-item .toggle { color: var(--muted); }
+.live-toggle { font-size: 12px; margin-top: 4px; }
+.wp-mech { font-size: 10px; color: var(--accent); justify-self: center; }

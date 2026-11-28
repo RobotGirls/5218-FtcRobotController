@@ -200,6 +200,19 @@
           <input type="range" id="sk-pt-look" min="4" max="30" step="1">
           <b class="mono" id="sk-pt-look-val"></b>
         </label>
+        <div class="heading-row turn-row" title="Mecanum only: turn evenly to this heading while driving to this point">
+          <label class="toggle"><input type="checkbox" id="sk-pt-turn-on"><span></span>Turn while driving to</label>
+          <input class="input mono heading-input" type="number" id="sk-pt-turn" step="5" value="0"><span class="unit">°</span>
+        </div>
+        <div class="mech-add">
+          <button class="btn small-btn" id="sk-mech-add" aria-haspopup="true" aria-expanded="false">Add mechanism ▾</button>
+          <div class="mech-menu" id="sk-mech-menu" hidden>
+            <label class="toggle"><input type="checkbox" data-mech="intake"><span></span>Intake</label>
+            <label class="toggle"><input type="checkbox" data-mech="launcher"><span></span>Launcher</label>
+            <label class="toggle"><input type="checkbox" data-mech="turret"><span></span>Turret</label>
+          </div>
+        </div>
+        <div class="mech-list" id="sk-mechs"></div>
         <div class="row">
           <button class="btn small-btn" id="sk-up" title="Move earlier in the path">↑ Up</button>
           <button class="btn small-btn" id="sk-down" title="Move later in the path">↓ Down</button>
@@ -273,6 +286,19 @@
       <div class="row">
         <button class="btn small-btn primary" id="tune-copy">Copy as Java</button>
         <button class="btn small-btn" id="tune-reset">Reset</button>
+      </div>
+    </details>
+
+    <details class="card" id="mech-card">
+      <summary><h3>Mechanisms</h3></summary>
+      <p class="muted small">Power goes into the OpMode that the path editor's <b>Copy Java</b> makes. Times are the defaults for new mechanism steps.</p>
+      <div class="tuning" id="mech-settings"></div>
+      <label class="toggle live-toggle" title="Off by default. On: changes go straight to a running FieldViewer-made OpMode (Live mode must be connected).">
+        <input type="checkbox" id="mech-live"><span></span>Send live to robot
+      </label>
+      <p class="muted small mono" id="mech-live-status">Not sending to the robot</p>
+      <div class="row">
+        <button class="btn small-btn" id="mech-reset">Reset</button>
       </div>
     </details>
 
