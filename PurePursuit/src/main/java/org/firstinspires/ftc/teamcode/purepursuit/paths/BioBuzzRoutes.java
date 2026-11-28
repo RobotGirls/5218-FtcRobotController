@@ -203,7 +203,7 @@ public final class BioBuzzRoutes {
                     .marker(SHOOT, 3)
             .description("to pick up from garden")
                     .follow(strafeToLinearHeading("to pick up", -60, 60,0,0))
-                    .turn(Math.toRadians(90))
+                    .turn(Math.toRadians(180))
                     .parallelMarker(INTAKE, 2)
             .description("to shoot from garden")
                     .follow(strafeToLinearHeading("to shoot garden", 15, 42,0,0))
@@ -215,9 +215,10 @@ public final class BioBuzzRoutes {
                     .follow(strafeToLinearHeading("to pick up", 36,12,165,180))
             .description("to collect from flower 2")
                     .follow(strafeToLinearHeading("to pick up", 27,48,0,0))
-                    .follow(strafeToLinearHeading("to pick up", -24,55,0,0))
+                    .follow(strafeToLinearHeading("to pick up", -24,55,0,90))
+            .parallelMarker(INTAKE, 2)
             .description("to park")
-                    .follow(strafeToLinearHeading("to pick up", 27,43,0,0))
+                    .follow(strafeToLinearHeading("to pick up", 29,63,0,0))
             .build();
 
 
