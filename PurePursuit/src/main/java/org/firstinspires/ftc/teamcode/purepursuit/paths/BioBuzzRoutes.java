@@ -204,7 +204,7 @@ public final class BioBuzzRoutes {
             .description("to pick up from garden")
                     .follow(strafeToLinearHeading("to pick up", -60, 60,0,0))
                     .turn(Math.toRadians(180))
-                    .parallelMarker(INTAKE, 2)
+                    .parallelMarker(INTAKE, 3)
             .description("to shoot from garden")
                     .follow(strafeToLinearHeading("to shoot garden", 15, 42,0,0))
                     .follow(strafeToLinearHeading("to shoot garden", 48, 12,0,0))
@@ -219,6 +219,29 @@ public final class BioBuzzRoutes {
             .parallelMarker(INTAKE, 2)
             .description("to park")
                     .follow(strafeToLinearHeading("to pick up", 29,63,0,0))
+            .build();
+    public static final Route LM2_RED_STANDARD_MECH = Route.builder(
+                    "My Route", Alliance.NONE, new Pose2d(63, -12, Math.toRadians(180)))
+            .description("to shoot preloaded")
+                    .follow(strafeToLinearHeading("to shoot", 48, -12,0,0))
+                    .marker(SHOOT,3)
+            .description("to pick up from garden")
+                    .follow(strafeToLinearHeading("to pick up", 63, -63,-80.5,0))
+                    .waitSeconds(3)
+                    .parallelMarker(INTAKE,2)
+            .description("to shoot from garden")
+                    .follow(strafeToLinearHeading("to shoot garden", -12, -48,0,0))
+                    .follow(strafeToLinearHeading("to shoot garden", -48, -12,0,0))
+                    .marker(SHOOT,3)
+            .description("to collect from flower 1 and shoot")
+                    .follow(strafeToLinearHeading("to pick up", -57, -24,0,0))
+                    .parallelMarker(INTAKE,2)
+                    .follow(strafeToLinearHeading("to pick up", -45, -12,0,0))
+                    .marker(SHOOT, 3)
+            .description("to collect from flower 2")
+                    .follow(strafeToLinearHeading("to pick up", 20, -63,-58.9,0))
+            .description("to park")
+                    .follow(strafeToLinearHeading("to park", -27, -63,0,0))
             .build();
 
 
