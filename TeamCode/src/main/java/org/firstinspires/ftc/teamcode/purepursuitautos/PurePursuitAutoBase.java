@@ -12,6 +12,7 @@ import org.firstinspires.ftc.teamcode.purepursuit.CurvePoint;
 import org.firstinspires.ftc.teamcode.purepursuit.MechanismBindings;
 import org.firstinspires.ftc.teamcode.purepursuit.PurePursuitPath;
 import org.firstinspires.ftc.teamcode.purepursuit.Route;
+import org.firstinspires.ftc.teamcode.purepursuit.ftc.PoseStorage;
 import org.firstinspires.ftc.teamcode.purepursuit.ftc.PurePursuitConfig;
 import org.firstinspires.ftc.teamcode.purepursuit.ftc.PurePursuitDrive;
 
@@ -94,6 +95,8 @@ public abstract class PurePursuitAutoBase extends LinearOpMode {
         } finally {
             drive.stop();
             stopMechanisms();
+            // The TeleOp starts from here instead of guessing where the auto ended.
+            PoseStorage.save(drive.getPose());
         }
     }
 

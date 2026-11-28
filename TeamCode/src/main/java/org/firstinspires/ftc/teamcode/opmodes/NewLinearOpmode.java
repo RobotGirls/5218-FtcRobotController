@@ -40,8 +40,7 @@ public class NewLinearOpmode extends LinearOpMode {
         rightFront.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         rightBack.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
-        leftFront.setDirection(DcMotorSimple.Direction.REVERSE);
-        leftBack.setDirection(DcMotorSimple.Direction.REVERSE);
+        MecanumTeleopDrive.setDirections(leftFront, rightFront, leftBack, rightBack);
 
         DcMotorEx intakeMotor = hardwareMap.get(DcMotorEx.class, "IntakeMotor");
         intakeMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
@@ -71,16 +70,8 @@ public class NewLinearOpmode extends LinearOpMode {
 
         while (opModeIsActive()) {
 
-            double y  = -gamepad1.right_stick_y;
-            double x  =  gamepad1.right_stick_x;
-            double rx = -gamepad1.left_stick_x;
-
-            double denominator = Math.max(Math.abs(y) + Math.abs(x) + Math.abs(rx), 1);
-
-            leftFront.setPower((y + x + rx) / denominator);
-            leftBack.setPower((y - x + rx) / denominator);
-            rightFront.setPower((y - x - rx) / denominator);
-            rightBack.setPower((y + x - rx) / denominator);
+            // same driving as LimelightTelop
+            MecanumTeleopDrive.drive(gamepad1, 1.0, leftFront, rightFront, leftBack, rightBack);
 
             intakeMotor.setPower(-gamepad2.left_stick_y);
 

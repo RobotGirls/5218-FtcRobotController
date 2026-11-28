@@ -70,6 +70,7 @@ public final class PurePursuitDrive {
     public PurePursuitDrive(Hardware hardware, boolean holonomic) {
         this.hardware = hardware;
         this.holonomic = holonomic;
+        PurePursuitConfig.loadDriveSigns(holonomic);
     }
 
     /** Builds whichever drive {@link PurePursuitConfig#DRIVE_TYPE} says this robot has. */
@@ -193,9 +194,17 @@ public final class PurePursuitDrive {
         poseHistory.clear();
     }
 
-    /** Robot relative powers (x forward, y left, counter-clockwise turn), scaled so no wheel exceeds 1. */
+    /**
+     * Robot relative powers (x forward, y left, counter-clockwise turn), scaled so no wheel exceeds
+     * 1. The axis signs PP Auto Tuner found are applied here, so a drive class that moves an axis
+     * backwards still goes the way the follower asks.
+     */
     public void setPowers(PoseVelocity2d powers) {
-        hardware.setDrivePowers(DrivePowers.normalize(powers, holonomic));
+        PoseVelocity2d signed = new PoseVelocity2d(new Vector2d(
+                powers.linearVel.x * PurePursuitConfig.FORWARD_SIGN,
+                powers.linearVel.y * PurePursuitConfig.STRAFE_SIGN),
+                powers.angVel * PurePursuitConfig.TURN_SIGN);
+        hardware.setDrivePowers(DrivePowers.normalize(signed, holonomic));
     }
 
     public void stop() {

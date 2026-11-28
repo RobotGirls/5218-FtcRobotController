@@ -4,11 +4,17 @@ import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
+import org.firstinspires.ftc.teamcode.purepursuit.DriveSimulator;
 import org.firstinspires.ftc.teamcode.purepursuit.PurePursuitFollower;
 import org.firstinspires.ftc.teamcode.purepursuit.TuningFile;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.Properties;
 
 /** Pure pursuit settings, live editable from FTC Dashboard (192.168.43.1:8080/dash). */
 @Config
@@ -30,7 +36,7 @@ public final class PurePursuitConfig {
     }
 
     /** Which drive class (and therefore which Road Runner localizer) the pure pursuit OpModes use. */
-    public static DriveType DRIVE_TYPE = DriveType.TANK;
+    public static DriveType DRIVE_TYPE = DriveType.MECANUM;
 
     /** Follower tuning shared by every path. */
     public static PurePursuitFollower.Params FOLLOWER = new PurePursuitFollower.Params();
@@ -40,6 +46,73 @@ public final class PurePursuitConfig {
 
     /** Use the values PP Auto Tuner saved on the Control Hub instead of the defaults. */
     public static boolean USE_SAVED_TUNING = true;
+
+    /**
+     * Which way each drive axis really moves the robot: 1, or -1 when the drive class moves it the
+     * opposite way. PP Auto Tuner finds these and saves them on the Control Hub (one file per
+     * drive type); every pure pursuit OpMode applies them to the powers it sends.
+     */
+    public static double FORWARD_SIGN = 1;
+    public static double STRAFE_SIGN = 1;
+    public static double TURN_SIGN = 1;
+
+    private static Boolean signsLoadedFor;
+    private static long signsModified = -1;
+
+    private static File signsFile(boolean holonomic) {
+        // "_v2": the first file said forward -1, which MecanumDrive's motor mapping fix (Nov 21)
+        // made unnecessary; a new name means that old flip is ignored instead of reversing it again
+        return new File(AppUtil.FIRST_FOLDER, "purepursuit_drive_signs_v2_" + (holonomic ? "mecanum" : "tank") + ".properties");
+    }
+
+    /**
+     * Loads this drive type's saved axis signs. Called whenever a pure pursuit drive is made; only
+     * reads the file again when the drive or the file changed, so Dashboard edits made since stay.
+     */
+    public static synchronized void loadDriveSigns(boolean holonomic) {
+        File file = signsFile(holonomic);
+        long modified = file.isFile() ? file.lastModified() : 0;
+        if (signsLoadedFor != null && signsLoadedFor == holonomic && modified == signsModified) {
+            return;
+        }
+        signsLoadedFor = holonomic;
+        signsModified = modified;
+        FORWARD_SIGN = 1;
+        STRAFE_SIGN = 1;
+        TURN_SIGN = 1;
+        if (modified == 0) {
+            return;
+        }
+        Properties properties = new Properties();
+        try (InputStream in = new FileInputStream(file)) {
+            properties.load(in);
+            FORWARD_SIGN = sign(properties.getProperty("forward"));
+            STRAFE_SIGN = sign(properties.getProperty("strafe"));
+            TURN_SIGN = sign(properties.getProperty("turn"));
+            RobotLog.ii("PurePursuitConfig", "drive signs: forward %.0f, strafe %.0f, turn %.0f",
+                    FORWARD_SIGN, STRAFE_SIGN, TURN_SIGN);
+        } catch (IOException e) {
+            RobotLog.ww("PurePursuitConfig", "couldn't read %s: %s", file, e);
+        }
+    }
+
+    /** Saves the current axis signs for this drive type so every pure pursuit OpMode uses them. */
+    public static synchronized void saveDriveSigns(boolean holonomic) throws IOException {
+        File file = signsFile(holonomic);
+        Properties properties = new Properties();
+        properties.setProperty("forward", String.valueOf((int) FORWARD_SIGN));
+        properties.setProperty("strafe", String.valueOf((int) STRAFE_SIGN));
+        properties.setProperty("turn", String.valueOf((int) TURN_SIGN));
+        try (OutputStream out = new FileOutputStream(file)) {
+            properties.store(out, "Saved by PP Auto Tuner: -1 means that drive axis was backwards.");
+        }
+        signsLoadedFor = holonomic;
+        signsModified = file.lastModified();
+    }
+
+    private static double sign(String text) {
+        return "-1".equals(text == null ? null : text.trim()) ? -1 : 1;
+    }
 
     /**
      * Copies PP Auto Tuner's saved values into FOLLOWER. Called when each pure pursuit OpMode
@@ -58,7 +131,36 @@ public final class PurePursuitConfig {
         if (savedTuning != null) {
             savedTuning.applyTo(FOLLOWER);
             RobotLog.ii("PurePursuitConfig", "loaded auto tuner values saved %s", savedTuning.savedAt);
+        } else if (DRIVE_TYPE != DriveType.TANK) {
+            MECANUM_TUNING.applyTo(FOLLOWER);
+            RobotLog.ii("PurePursuitConfig", "no saved tuning; using the mecanum tuning in the code (%s)",
+                    MECANUM_TUNING.savedAt);
         }
+    }
+
+    /**
+     * PP Auto Tuner's results on the mecanum robot (copied from its Control Hub, Nov 21 2026), used
+     * when the Control Hub has no saved tuning file. The tank starter bot never uses these.
+     * The run ended "done" but not matched: strafeSlipSeconds and turnSlipSeconds hit the tuner's
+     * limits (0 and 0.5), so check strafes and turns with PP Path Tester.
+     */
+    private static final TuningFile MECANUM_TUNING = mecanumTuning();
+
+    private static TuningFile mecanumTuning() {
+        PurePursuitFollower.Params follower = new PurePursuitFollower.Params();
+        follower.forwardSlipSeconds = 0.080;
+        follower.strafeSlipSeconds = 0.000;
+        follower.turnSlipSeconds = 0.500;
+        follower.minMovePower = 0.210;
+        follower.minTurnPower = 0.101;
+        // measured drive, for the FieldViewer simulator
+        DriveSimulator.Params drive = new DriveSimulator.Params();
+        drive.maxForwardVel = 52;
+        drive.maxStrafeVel = 21;
+        drive.maxAngVel = Math.toRadians(198);
+        drive.timeConstant = 0.28;
+        drive.staticFrictionPower = 0.10;
+        return TuningFile.of(follower, drive, "Nov 21 12:23 PM");
     }
 
     /** Saves the tuner's results so every pure pursuit OpMode loads them from now on. */
@@ -92,6 +194,10 @@ public final class PurePursuitConfig {
     /** One line for telemetry saying where the follower values came from. */
     public static String tuningSource() {
         TuningFile saved = savedTuning();
-        return saved == null ? "defaults (run PP Auto Tuner to tune)" : "PP Auto Tuner, saved " + saved.savedAt;
+        if (saved != null) {
+            return "PP Auto Tuner, saved " + saved.savedAt;
+        }
+        return DRIVE_TYPE != DriveType.TANK ? "mecanum tuning in the code (" + MECANUM_TUNING.savedAt + ")"
+                : "defaults (run PP Auto Tuner to tune)";
     }
 }

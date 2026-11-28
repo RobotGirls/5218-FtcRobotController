@@ -28,6 +28,8 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 @TeleOp(name = "BioBuzz StarterBot Teleop", group = "StarterBot")
 //@Disabled
 public class FTCStarterBioBuz extends OpMode {
+    /** Stick values smaller than this count as zero. Raise it if the robot still creeps. */
+    static final double STICK_DEADZONE = 0.1;
 
     // Declare OpMode members.
     private DcMotor leftDrive = null;
@@ -183,7 +185,12 @@ public class FTCStarterBioBuz extends OpMode {
 //         *
 //
 //         */ start of gobilda code, end of rishas
-        arcadeDrive(-gamepad1.left_stick_y, gamepad1.right_stick_x);
+        // Right stick drives, left stick turns. The deadzone stops stick drift from moving the robot.
+        double drive = -gamepad1.right_stick_y;
+        double turn = -gamepad1.left_stick_x;
+        if (Math.abs(drive) < STICK_DEADZONE) drive = 0;
+        if (Math.abs(turn) < STICK_DEADZONE) turn = 0;
+        arcadeDrive(drive, turn);
 
         /*
          * Set the intake power variable to equal the right trigger, minus the left trigger.
@@ -221,6 +228,7 @@ public class FTCStarterBioBuz extends OpMode {
          * Show motor powers on the Driver Station via telemetry. end of gobilda code
          */
         telemetry.addData("Motors", "left (%.2f), right (%.2f)", leftPower, rightPower);
+        telemetry.addData("Sticks", "right Y (%.2f), left X (%.2f)", gamepad1.right_stick_y, gamepad1.left_stick_x);
         telemetry.addLine();
 
     }

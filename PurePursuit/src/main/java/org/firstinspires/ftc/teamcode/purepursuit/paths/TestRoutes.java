@@ -30,12 +30,15 @@ public final class TestRoutes {
                     .build())
             .build();
 
-    /** Each point sets its own speed, Gluten Free style: fast up the wall, slower after the corner. */
+    /**
+     * Each point sets its own speed, Gluten Free style: fast up the wall, slower after the corner.
+     * The lookahead is 18 in: at 36 in the robot aimed a yard past the corner and cut it by 12-15 in.
+     */
     public static final Route MY_ROUTE = Route.builder(
                     "My Route", Alliance.NONE, new Pose2d(-60, -60, Math.toRadians(90)))
             .follow(PurePursuitPath.builder().name("my route")
-                    .to(new CurvePoint(-60, 5, 1, 0.8, 36, 36, Math.toRadians(60), 0.8))
-                    .to(new CurvePoint(36, 5, 1, 0.8, 36, 36, Math.toRadians(60), 0.6))
+                    .to(new CurvePoint(-60, 5, 1, 0.8, 18, 18, Math.toRadians(60), 0.8))
+                    .to(new CurvePoint(36, 5, 1, 0.8, 18, 18, Math.toRadians(60), 0.6))
                     .build())
             .build();
     public static final Route MY_ROUTE2 = Route.builder(

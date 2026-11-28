@@ -53,9 +53,10 @@ public class LimeLightDistance extends LinearOpMode {
         if (isStopRequested()) return;
 
         while (opModeIsActive() && !isStopRequested()) {
-            y = -gamepad1.left_stick_y; // Remember, Y stick value is reversed
-            x = gamepad1.left_stick_x ; // Counteract imperfect strafing
-            rx = gamepad1.right_stick_x;
+            // same sticks as LimelightTelop: right stick drives and strafes, left stick turns
+            y = MecanumTeleopDrive.deadzone(-gamepad1.right_stick_y);
+            x = MecanumTeleopDrive.deadzone(gamepad1.right_stick_x);
+            rx = MecanumTeleopDrive.turnPower(gamepad1.left_stick_x);
 
             checkGamepad2();
 
@@ -119,8 +120,7 @@ public class LimeLightDistance extends LinearOpMode {
         rightFront.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         rightBack.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
-        leftBack.setDirection(DcMotorSimple.Direction.REVERSE);
-        leftFront.setDirection(DcMotorSimple.Direction.REVERSE);
+        MecanumTeleopDrive.setDirections(leftFront, rightFront, leftBack, rightBack);
 
 
 
@@ -131,29 +131,13 @@ public class LimeLightDistance extends LinearOpMode {
 
         x = limelightSensor.getStrafePower(telemetry);
 
-        leftFrontPower = (y + x + rx) ;
-        leftBackPower = (y - x + rx) ;
-        rightFrontPower = (y - x - rx) ;
-        rightBackPower = (y + x - rx) ;
-
-        leftFront.setPower(leftFrontPower);
-        leftBack.setPower(leftBackPower);
-        rightFront.setPower(rightFrontPower);
-        rightBack.setPower(rightBackPower);
+        MecanumTeleopDrive.setPowers(y, x, rx, leftFront, rightFront, leftBack, rightBack);
     }
     public void turnToAprilTag(){
 
         rx = limelightSensor.getTurnPower(telemetry);
 
-        leftFrontPower = (y + x + rx) ;
-        leftBackPower = (y - x + rx) ;
-        rightFrontPower = (y - x - rx) ;
-        rightBackPower = (y + x - rx) ;
-
-        leftFront.setPower(leftFrontPower);
-        leftBack.setPower(leftBackPower);
-        rightFront.setPower(rightFrontPower);
-        rightBack.setPower(rightBackPower);
+        MecanumTeleopDrive.setPowers(y, x, rx, leftFront, rightFront, leftBack, rightBack);
     }
 }
 

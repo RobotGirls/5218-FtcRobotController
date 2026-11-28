@@ -103,6 +103,9 @@ public class LimeLightTestTelop extends LinearOpMode {
         frontRight = hardwareMap.get(DcMotorEx.class, "frontRight");
         backLeft   = hardwareMap.get(DcMotorEx.class, "backLeft");
         backRight  = hardwareMap.get(DcMotorEx.class, "backRight");
+        // front left and front right flipped
+        frontLeft.setDirection(DcMotorSimple.Direction.REVERSE);
+        frontRight.setDirection(DcMotorSimple.Direction.REVERSE);
 
        // frontLeft.setDirection(DcMotorSimple.Direction.REVERSE);
         //backLeft.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -158,9 +161,11 @@ public class LimeLightTestTelop extends LinearOpMode {
 
     /** DRIVE CONTROL (UNTOUCHED — from your FIRST file) */
     private void driveControl() {
-        double y  = -gamepad1.right_stick_y;
-        double x  = gamepad1.right_stick_x ;
-        double rx = -gamepad1.left_stick_y;
+        // signs tested on the robot: right stick up = forward, right stick right = strafe right,
+        // left stick right = turn right
+        double y  = deadzone(gamepad1.right_stick_y);
+        double x  = deadzone(gamepad1.right_stick_x);
+        double rx = -turnPower(gamepad1.left_stick_x);
 
         double denominator = Math.max(Math.abs(y) + Math.abs(x) + Math.abs(rx), 1);
         double fl = (y + x - rx) / denominator;
@@ -172,6 +177,27 @@ public class LimeLightTestTelop extends LinearOpMode {
         backLeft.setPower(bl);
         frontRight.setPower(fr);
         backRight.setPower(br);
+
+        telemetry.addData("Drive (fwd, strafe, turn)", "%.2f, %.2f, %.2f", y, x, rx);
+        telemetry.addData("Wheels (fl, fr, bl, br)", "%.2f, %.2f, %.2f, %.2f", fl, fr, bl, br);
+    }
+
+    /** Stick values smaller than this count as zero, so stick drift can't move or brake the robot. */
+    private static final double STICK_DEADZONE = 0.05;
+    /** Least power that actually spins the robot; mecanum wheels scrub when turning, so less just stalls. */
+    private static final double MIN_TURN_POWER = 0.2;
+
+    private static double deadzone(double value) {
+        return Math.abs(value) < STICK_DEADZONE ? 0 : value;
+    }
+
+    /** Turn input that starts at MIN_TURN_POWER just past the deadzone instead of stalling and jumping. */
+    private static double turnPower(double stick) {
+        if (Math.abs(stick) < STICK_DEADZONE) {
+            return 0;
+        }
+        double past = (Math.abs(stick) - STICK_DEADZONE) / (1 - STICK_DEADZONE);
+        return Math.signum(stick) * (MIN_TURN_POWER + (1 - MIN_TURN_POWER) * past);
     }
 
     /** Intake + Manual Flywheel (from SECOND file) */
