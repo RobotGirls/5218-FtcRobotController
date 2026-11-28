@@ -178,17 +178,19 @@ public final class BioBuzzRoutes {
 
             .build();
     public static final Route BLUE_CORNER_MECH = Route.builder(
-                    "Blue Corner Mech", Alliance.NONE, new Pose2d(60, 63, Math.toRadians(-170.54)))
+                    "Blue Cor. Mech", Alliance.NONE, new Pose2d(60, 63, 0))
             .description("to shoot")
+            .follow(strafeToLinearHeading("to shoot", -48, 36,0,0))
+            .follow(strafeToLinearHeading("to shoot", -48, 12,0,0))
+            .follow(strafeToLinearHeading("turn to goal", -48, 12,0,0))
+            .marker(SHOOT, 3)
+            .description("to pick up from flower")
+            .follow(strafeToLinearHeading("to pick up", 48, 9,0,-90))
+            .follow(strafeToLinearHeading("to pick up", 55, 24,0,0))
+            .waitSeconds(3)
+            .description("to park")
+            .follow(strafeToLinearHeading("to park" ,40,9,40.9,180))
 
-                    .follow(strafeToLinearHeading("to shoot", -48, 36,0,0))
-                    .follow(strafeToLinearHeading("to shoot", -48, 12,0,45))
-                    .marker(SHOOT, 3)
-
-
-
-
-                  //  .endHeading(Math.toRadians(-14))
 
             .build();
 
