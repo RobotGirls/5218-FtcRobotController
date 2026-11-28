@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.biobuzzautos;
 
-import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.telemetry;
-
 import androidx.annotation.NonNull;
 
 import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
@@ -13,14 +11,27 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 public class Intake {
+    /** Null when neither motor name is in the robot config; every action then does nothing. */
     private final DcMotorEx intakeMotor;
     private final ElapsedTime timer1;
 
     public Intake(HardwareMap hardwareMap) {
-        intakeMotor = hardwareMap.get(DcMotorEx.class, "intake");
-        intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        intakeMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        // the mecanum robot's config name first, then the starter bot's
+        DcMotorEx motor = hardwareMap.tryGet(DcMotorEx.class, "IntakeMotor");
+        if (motor == null) {
+            motor = hardwareMap.tryGet(DcMotorEx.class, "intake");
+        }
+        intakeMotor = motor;
+        if (intakeMotor != null) {
+            intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+            intakeMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        }
         timer1 = new ElapsedTime();
+    }
+
+    /** True if an intake motor was found in the config. */
+    public boolean isConnected() {
+        return intakeMotor != null;
     }
 
     public class IntakeIn implements Action {
@@ -30,6 +41,9 @@ public class Intake {
         // actions are formatted via telemetry packets as below
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
+            if (intakeMotor == null) {
+                return false;
+            }
             // powers on motor, if it is not on
             if (!initialized) {
                 intakeMotor.setPower(-0.8);
@@ -37,8 +51,7 @@ public class Intake {
                 timer1.reset();
             }
             double timerValue = timer1.milliseconds();
-            telemetry.addData("Intake Timer", timerValue);
-            telemetry.update();
+            packet.put("Intake Timer", timerValue);
             if (timerValue < 2000) {
                 return true;
             } else {
@@ -58,6 +71,9 @@ public class Intake {
 
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
+            if (intakeMotor == null) {
+                return false;
+            }
             // powers on motor, if it is not on
             if (!initialized) {
                 intakeMotor.setPower(0.8);
@@ -65,8 +81,7 @@ public class Intake {
                 timer1.reset();
             }
             double timerValue = timer1.milliseconds();
-            telemetry.addData("Intake Timer", timerValue);
-            telemetry.update();
+            packet.put("Intake Timer", timerValue);
             if (timerValue < 2000) {
                 return true;
             } else {
@@ -81,10 +96,8 @@ public class Intake {
     }
 
     public void stop() {
-        intakeMotor.setPower(0);
-    }
-
-    {
-
+        if (intakeMotor != null) {
+            intakeMotor.setPower(0);
+        }
     }
 }

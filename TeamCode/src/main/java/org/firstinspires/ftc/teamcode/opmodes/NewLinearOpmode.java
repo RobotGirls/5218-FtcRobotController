@@ -46,8 +46,13 @@ public class NewLinearOpmode extends LinearOpMode {
         intakeMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        DcMotorEx flywheelMotor = hardwareMap.get(DcMotorEx.class, "FlyWheelMotor");
-        flywheelMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        // optional: the flywheel isn't on the robot yet, so a missing motor is skipped
+        DcMotorEx flywheelMotor = hardwareMap.tryGet(DcMotorEx.class, "FlywheelMotor");
+        if (flywheelMotor != null) {
+            flywheelMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        } else {
+            telemetry.log().add("FlywheelMotor not in the config: flywheel buttons do nothing");
+        }
 
         Servo flapServo = hardwareMap.get(Servo.class, "flapServo");
         Servo hoodServo = hardwareMap.get(Servo.class, "hoodServo");
@@ -89,12 +94,14 @@ public class NewLinearOpmode extends LinearOpMode {
             }
             lastBState = currentB;
 
-            if (flywheelHigh) {
-                flywheelMotor.setPower(FLYWHEEL_HIGH_POWER);
-            } else if (flywheelLow) {
-                flywheelMotor.setPower(FLYWHEEL_LOW_POWER);
-            } else {
-                flywheelMotor.setPower(0);
+            if (flywheelMotor != null) {
+                if (flywheelHigh) {
+                    flywheelMotor.setPower(FLYWHEEL_HIGH_POWER);
+                } else if (flywheelLow) {
+                    flywheelMotor.setPower(FLYWHEEL_LOW_POWER);
+                } else {
+                    flywheelMotor.setPower(0);
+                }
             }
 
             boolean currentRB = gamepad2.right_bumper;
