@@ -178,7 +178,7 @@ public final class BioBuzzRoutes {
 
             .build();
     public static final Route BLUE_CORNER_MECH = Route.builder(
-                    "Blue Cor. Mech", Alliance.NONE, new Pose2d(60, 63, 0))
+                    "LM2: Blue Cor. Mech", Alliance.NONE, new Pose2d(60, 63, 0))
             .description("to shoot")
             .follow(strafeToLinearHeading("to shoot", -48, 36,0,0))
             .follow(strafeToLinearHeading("to shoot", -48, 12,0,0))
@@ -188,14 +188,37 @@ public final class BioBuzzRoutes {
             .follow(strafeToLinearHeading("to pick up", 48, 9,0,-90))
             .follow(strafeToLinearHeading("to pick up", 55, 24,0,0))
             .waitSeconds(3)
+            .description("to second shoot")
+            .follow(strafeToLinearHeading("to pick up", 39, 12,0,0))
             .description("to park")
             .follow(strafeToLinearHeading("to park" ,40,9,40.9,180))
-
-
             .build();
 
 
 
+    public static final Route LM2_BLUE_STANDARD_MECH = Route.builder(
+                    "LM2: Blue Standard Mech", Alliance.NONE, new Pose2d(-62, 12, Math.toRadians(0)))
+            .description("to shoot preloaded")
+                    .follow(strafeToLinearHeading("to shoot", -48, 12,0,0))
+                    .marker(SHOOT, 3)
+            .description("to pick up from garden")
+                    .follow(strafeToLinearHeading("to pick up", -60, 60,0,0))
+                    .turn(Math.toRadians(90))
+                    .parallelMarker(INTAKE, 2)
+            .description("to shoot from garden")
+                    .follow(strafeToLinearHeading("to shoot garden", 15, 42,0,0))
+                    .follow(strafeToLinearHeading("to shoot garden", 48, 12,0,0))
+                    .marker(SHOOT,3)
+            .description("to pick up from flower 1 and shoot")
+                    .follow(strafeToLinearHeading("to pick up", 60,24,0,0))
+                    .waitSeconds(3)
+                    .follow(strafeToLinearHeading("to pick up", 36,12,165,180))
+            .description("to collect from flower 2")
+                    .follow(strafeToLinearHeading("to pick up", 27,48,0,0))
+                    .follow(strafeToLinearHeading("to pick up", -24,55,0,0))
+            .description("to park")
+                    .follow(strafeToLinearHeading("to pick up", 27,43,0,0))
+            .build();
 
 
     public static final Route RED_MECH_SHORT = Route.builder(
