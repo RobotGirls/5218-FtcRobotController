@@ -11,6 +11,7 @@ import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 
+import org.firstinspires.ftc.teamcode.mechanism.Turret;
 import org.firstinspires.ftc.teamcode.purepursuit.Route;
 import org.firstinspires.ftc.teamcode.purepursuit.paths.BioBuzzRoutes;
 
@@ -19,21 +20,21 @@ import java.util.Map;
 
 /**
  * Pure pursuit version of biobuzzautos/integrateMechAuto: park in the blue zone, then spin up
- * the launcher and feed artifacts, as one Road Runner Action at the route's "shoot" marker.
+ * the FlywheelMotor and feed artifacts, as one Road Runner Action at the route's "shoot" marker.
  */
 @Config
 @Autonomous(name = "LM2: Blue Standard Mech Auto", group = "Biobuzz Autos")
 public class lm2BlueStandardMechAuto extends BioBuzzMechAuto {
     // same numbers as integrateMechAuto / the TeleOp
-    public static double LAUNCHER_VELOCITY = 1250;
-    public static double LAUNCHER_READY_VELOCITY = 1200;
-    /** Feed anyway if the launcher hasn't reached speed by now, instead of waiting forever. */
+    public static double FlywheelMotor_VELOCITY = 1250;
+    public static double FlywheelMotor_READY_VELOCITY = 1200;
+    /** Feed anyway if the FlywheelMotor hasn't reached speed by now, instead of waiting forever. */
     public static double MAX_SPIN_UP_SECONDS = 3;
     public static double FEED_SECONDS = 2;
 
-    private DcMotorEx launcher;
-    private DcMotor intake;
-    private CRServo windmill;
+    private DcMotorEx FlywheelMotor;
+    private DcMotor IntakeMotor;
+   // private CRServo windmill;
 
     @Override
     protected Route route() {
@@ -42,13 +43,13 @@ public class lm2BlueStandardMechAuto extends BioBuzzMechAuto {
 
     @Override
     protected void initMechanisms() {
-        launcher = hardwareMap.get(DcMotorEx.class, "launcher");
-        intake = hardwareMap.get(DcMotor.class, "intake");
-        windmill = hardwareMap.get(CRServo.class, "windmill");
+        FlywheelMotor = hardwareMap.get(DcMotorEx.class, "FlywheelMotor");
+        IntakeMotor = hardwareMap.get(DcMotor.class, "IntakeMotor");
+      //  windmill = hardwareMap.get(CRServo.class, "windmill");
 
-        launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        launcher.setVelocityPIDFCoefficients(40, 0, 0, 12.5);
-        intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        FlywheelMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        FlywheelMotor.setVelocityPIDFCoefficients(40, 0, 0, 12.5);
+        IntakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
     }
 
     @Override
@@ -58,9 +59,9 @@ public class lm2BlueStandardMechAuto extends BioBuzzMechAuto {
 
     @Override
     protected void stopMechanisms() {
-        launcher.setVelocity(0);
-        intake.setPower(0);
-        windmill.setPower(0);
+        FlywheelMotor.setVelocity(0);
+        IntakeMotor.setPower(0);
+
     }
 
     /** Spin up the flywheel, then run the intake and windmill to feed it. */
@@ -73,18 +74,18 @@ public class lm2BlueStandardMechAuto extends BioBuzzMechAuto {
             long now = System.nanoTime();
             if (spinUpStart < 0) {
                 spinUpStart = now;
-                launcher.setVelocity(LAUNCHER_VELOCITY);
+                FlywheelMotor.setVelocity(FlywheelMotor_VELOCITY);
             }
-            p.put("launcher velocity", launcher.getVelocity());
+            p.put("turret velocity", FlywheelMotor.getVelocity());
 
             if (feedStart < 0) {
-                boolean ready = launcher.getVelocity() >= LAUNCHER_READY_VELOCITY;
+                boolean ready = FlywheelMotor.getVelocity() >= FlywheelMotor_READY_VELOCITY;
                 if (!ready && (now - spinUpStart) / 1e9 < MAX_SPIN_UP_SECONDS) {
                     return true;
                 }
                 feedStart = now;
-                intake.setPower(1.0);
-                windmill.setPower(1.0);
+                IntakeMotor.setPower(1.0);
+              //  windmill.setPower(1.0);
             }
 
             if ((now - feedStart) / 1e9 < FEED_SECONDS) {
