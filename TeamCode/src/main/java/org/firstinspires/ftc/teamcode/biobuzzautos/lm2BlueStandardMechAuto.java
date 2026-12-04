@@ -77,6 +77,8 @@ public class lm2BlueStandardMechAuto extends PurePursuitAutoBase {
                     .linearHeading(Math.toRadians(180), Math.toRadians(45))
                     .build())
             .marker("intake 2 (in)", 2)
+
+
             .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 5")
                     .to(43, 12)
                     .reversed()
