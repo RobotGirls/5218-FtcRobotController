@@ -54,6 +54,8 @@ public class PushLocalizationTest extends LinearOpMode {
                 telemetry.addData("heading (deg)", "%.1f", Math.toDegrees(pose.heading.toDouble()));
                 telemetry.addData("moved from start (in)", "%.1f", pose.position.minus(start.position).norm());
                 telemetry.addData("turned from start (deg)", "%.1f", Math.toDegrees(pose.heading.minus(start.heading)));
+                // shows which value the deployed build really uses
+                telemetry.addData("MecanumDrive inPerTick", "%.7f", org.firstinspires.ftc.teamcode.MecanumDrive.PARAMS.inPerTick);
                 telemetry.addData("FieldViewer", FieldViewerLink.get().isViewerConnected()
                         ? "connected" : "not connected");
                 telemetry.update();

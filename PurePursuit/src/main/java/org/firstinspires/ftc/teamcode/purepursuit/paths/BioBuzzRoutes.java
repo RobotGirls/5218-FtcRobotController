@@ -387,10 +387,37 @@ public final class BioBuzzRoutes {
                     .build())
             .build();
 
-
-
-
-
-
+    public static final Route ROUTE = Route.builder(
+                    "Risha's Auto", Route.Alliance.NONE, new Pose2d(-72, 12, Math.toRadians(0)))
+            .description("Built in the FieldViewer")
+            .parallelMarker("launcher 1 wind-up", 0)
+            .follow(PurePursuitPath.builder().name("risha's auto")
+                    .to(-48, 12)
+                    .build())
+            .marker("launcher 1", 2)
+            .follow(PurePursuitPath.builder().name("risha's auto 2")
+                    .to(-36, 34)
+                    .to(-24, 56)
+                    .linearHeading(Math.toRadians(0), Math.toRadians(90))
+                    .build())
+            .marker("intake 1 (in)", 2)
+            .parallelMarker("launcher 2 wind-up", 0)
+            .follow(PurePursuitPath.builder().name("risha's auto 3")
+                    .to(-12, 54)
+                    .to(0, 52)
+                    .to(12, 50)
+                    .to(24, 48)
+                    .to(33, 42)
+                    .to(42, 36)
+                    .to(42, 24)
+                    .to(42, 12)
+                    .linearHeading(Math.toRadians(90), Math.toRadians(180))
+                    .build())
+            .marker("launcher 2", 2)
+            .follow(PurePursuitPath.builder().name("risha's auto 4")
+                    .to(42, 60)
+                    .fixedHeading(Math.toRadians(180))
+                    .build())
+            .build();
 
 }

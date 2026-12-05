@@ -1631,8 +1631,26 @@ function renderMechs(p: SketchPoint): void {
       box.type = 'checkbox';
       box.checked = !!mech.windUp;
       box.addEventListener('change', () => updateMech(mech.kind, { windUp: box.checked }));
-      wind.append(box, el('span'), document.createTextNode(`Wind-up (${mechanisms.settings().windUpSeconds} s)`));
+      wind.append(box, el('span'), document.createTextNode('Wind-up'));
       item.append(wind);
+      if (mech.windUp) {
+        // this step's own wind-up time, defaulting to the Mechanisms card's
+        const row = el('label', 'mech-time');
+        row.append(document.createTextNode('Wind-up time'));
+        const wu = document.createElement('input');
+        wu.type = 'number';
+        wu.className = 'input mono heading-input';
+        wu.min = '0';
+        wu.max = '10';
+        wu.step = '0.1';
+        wu.value = String(mech.windUpSeconds ?? mechanisms.settings().windUpSeconds);
+        wu.addEventListener('change', () => {
+          const value = Number(wu.value);
+          if (Number.isFinite(value) && value >= 0) updateMech(mech.kind, { windUpSeconds: value });
+        });
+        row.append(wu, el('span', 'unit', 's'));
+        item.append(row);
+      }
     }
     const time = el('label', 'mech-time');
     time.append(document.createTextNode(mech.kind === 'launcher' ? 'Shoot time' : mech.kind === 'turret' ? 'Wait time' : 'Time'));
@@ -1676,7 +1694,7 @@ function toggleMech(kind: MechKind, on: boolean): void {
   if (on === has) return;
   remember();
   const mechs = on
-    ? [...p.mechs, { kind, stop: true, seconds: mechanisms.defaultSeconds(kind), out: false, windUp: false }]
+    ? [...p.mechs, { kind, stop: true, seconds: mechanisms.defaultSeconds(kind), out: false, windUp: false, windUpSeconds: mechanisms.settings().windUpSeconds }]
     : p.mechs.filter((m) => m.kind !== kind);
   state.sketch.points[i] = { ...p, mechs };
   renderEditor();
