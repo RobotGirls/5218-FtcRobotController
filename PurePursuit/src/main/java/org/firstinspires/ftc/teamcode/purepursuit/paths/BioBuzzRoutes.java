@@ -197,7 +197,7 @@ public final class BioBuzzRoutes {
 
 
     public static final Route LM2_BLUE_STANDARD_MECH = Route.builder(
-                    "LM2: Blue Standard Mech copy", Route.Alliance.NONE, new Pose2d(-62, 12, Math.toRadians(0)))
+                    "LM2: Blue Standard Mech ", Route.Alliance.NONE, new Pose2d(-62, 12, Math.toRadians(0)))
             .description("Built in the FieldViewer")
             .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy")
                     .to(-48, 12)
@@ -206,13 +206,14 @@ public final class BioBuzzRoutes {
                     .build())
             .marker("launcher 1", 2)
             .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 2")
-                    .to(-55, 56)
-                    .reversed()
+                    .to(-54, 34.5)
                     .linearHeading(Math.toRadians(0), Math.toRadians(180))
+                    .reversed()
+                    .to(-60,57)
                     .build())
             .marker("intake 1 (in)", 2)
             .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 3")
-                    .to(36, 36)
+                    .to(43, 40)
                     .to(36, 12)
                     .reversed()
                     .fixedHeading(Math.toRadians(180))

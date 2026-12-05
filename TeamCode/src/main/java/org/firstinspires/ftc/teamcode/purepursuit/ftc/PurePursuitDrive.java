@@ -83,7 +83,7 @@ public final class PurePursuitDrive {
                 return compMecanum(new Comp5218MecanumDrive(hardwareMap, startPose));
             case TANK:
             default:
-                return tank(new TankDrive(hardwareMap, startPose));
+                return mecanum(new MecanumDrive(hardwareMap, startPose));
         }
     }
 
