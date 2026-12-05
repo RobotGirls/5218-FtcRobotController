@@ -25,7 +25,7 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
     static final double SLOW_MODE_SCALE = 0.4;
 
     /** Flywheel power. Power, not velocity, so it spins even if its encoder isn't plugged in. */
-    static final double FLYWHEEL_POWER = 0.70;
+    static final double FLYWHEEL_POWER = 1.0;
     static final double INTAKE_POWER = 1.0;
 
     static final double TURRET_POWER = 0.8;
@@ -90,7 +90,10 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
         }
         if (intake != null) intake.setPower(intakePower);
 
-        if (flywheel != null) flywheel.setPower(gamepad2.y ? FLYWHEEL_POWER : 0);
+       // if (flywheel != null) flywheel.setPower(gamepad2.y ? FLYWHEEL_POWER : 0);
+        double flywheelPower = Math.max(0, -gamepad2.left_stick_y) * FLYWHEEL_POWER;
+        if (flywheelPower < 0.05) flywheelPower = 0;   // small deadzone for stick drift
+        if (flywheel != null) flywheel.setPower(flywheelPower);
 
         if (transfer != null) transfer.setPower(gamepad2.a ? TRANSFER_POWER : 0);
         double stick = gamepad2.right_stick_x;
@@ -99,8 +102,10 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
 
         telemetry.addData("Slow mode", gamepad1.right_bumper ? "ON" : "off");
         telemetry.addData("Intake", intake == null ? "not connected" : String.format("%.2f", intakePower));
+        //telemetry.addData("Flywheel", flywheel == null ? "not connected"
+        //        : String.format("%s (%.0f ticks/s)", gamepad2.y ? "ON" : "off", flywheel.getVelocity()));
         telemetry.addData("Flywheel", flywheel == null ? "not connected"
-                : String.format("%s (%.0f ticks/s)", gamepad2.y ? "ON" : "off", flywheel.getVelocity()));
+                : String.format("%.2f power (%.0f ticks/s)", flywheelPower, flywheel.getVelocity()));
         telemetry.addData("Transfer", transfer == null ? "not connected" : (gamepad2.a ? "feeding" : "off"));
         telemetry.addData("Turret", "%.2f (pos %d)", turretPower, turret.getCurrentPosition());
     }
