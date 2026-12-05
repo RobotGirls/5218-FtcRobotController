@@ -150,7 +150,7 @@ public final class RouteSimulation {
                         ? new PurePursuitFollower(((Route.Follow) step).path, followerParams, holonomic)
                         : turnFollower((Route.Turn) step);
             }
-            output = follower.update(drive.getPose(), drive.getVelocity());
+            output = follower.update(drive.getPose(), drive.getVelocity(), LOOP_SECONDS);
             if (output.phase == PurePursuitFollower.Phase.FOLLOWING) {
                 maxCrossTrackError = Math.max(maxCrossTrackError,
                         PurePursuitMath.distance(drive.getPose().position, output.clippedPoint));

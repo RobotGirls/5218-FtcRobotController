@@ -308,7 +308,7 @@ public final class PurePursuitDrive {
         private final PurePursuitFollower follower;
         private final double timeoutSeconds;
         private final String name;
-        private long startNanos = -1;
+        private long startNanos = -1, lastNanos = -1;
 
         FollowAction(PurePursuitFollower follower, double timeoutSeconds, String name) {
             this.follower = follower;
@@ -318,17 +318,22 @@ public final class PurePursuitDrive {
 
         @Override
         public boolean run(@NonNull TelemetryPacket p) {
+            long now = System.nanoTime();
             if (startNanos < 0) {
-                startNanos = System.nanoTime();
+                startNanos = now;
             }
+            double dt = lastNanos < 0 ? 0 : (now - lastNanos) / 1e9;
+            lastNanos = now;
             PoseVelocity2d velocity = updatePoseEstimate();
-            PurePursuitFollower.Output out = follower.update(getPose(), velocity);
+            PurePursuitFollower.Output out = follower.update(getPose(), velocity, dt);
 
-            double elapsed = (System.nanoTime() - startNanos) / 1e9;
+            double elapsed = (now - startNanos) / 1e9;
             boolean timedOut = timeoutSeconds > 0 && elapsed > timeoutSeconds;
             if (out.isDone() || timedOut) {
                 stop();
-                report(p, follower, out, name + (timedOut ? ": TIMED OUT" : ": done"));
+                String result = timedOut ? ": TIMED OUT"
+                        : follower.endedStalled() ? ": stopped short, moving on" : ": done";
+                report(p, follower, out, name + result);
                 return false;
             }
 

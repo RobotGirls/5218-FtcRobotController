@@ -137,6 +137,8 @@ export interface SketchMech {
   seconds: number;
   /** intake: outtake direction (X in the TeleOp) instead of intake (B) */
   out?: boolean;
+  /** launcher: how long it spins before this step shoots */
+  windUpSeconds?: number;
   /** launcher: spin up during the drive to this point */
   windUp?: boolean;
 }

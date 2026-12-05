@@ -139,28 +139,27 @@ public final class PurePursuitConfig {
     }
 
     /**
-     * PP Auto Tuner's results on the mecanum robot (copied from its Control Hub, Nov 21 2026), used
-     * when the Control Hub has no saved tuning file. The tank starter bot never uses these.
-     * The run ended "done" but not matched: strafeSlipSeconds and turnSlipSeconds hit the tuner's
-     * limits (0 and 0.5), so check strafes and turns with PP Path Tester.
+     * PP Auto Tuner's results on the mecanum robot (Dec 5 2026, after fixing MecanumDrive's
+     * inPerTick; the run ended matched), used when the Control Hub has no saved tuning file.
+     * The tank starter bot never uses these.
      */
     private static final TuningFile MECANUM_TUNING = mecanumTuning();
 
     private static TuningFile mecanumTuning() {
         PurePursuitFollower.Params follower = new PurePursuitFollower.Params();
-        follower.forwardSlipSeconds = 0.080;
-        follower.strafeSlipSeconds = 0.000;
-        follower.turnSlipSeconds = 0.500;
-        follower.minMovePower = 0.210;
-        follower.minTurnPower = 0.101;
+        follower.forwardSlipSeconds = 0.190;
+        follower.strafeSlipSeconds = 0.092;
+        follower.turnSlipSeconds = 0.054;
+        follower.minMovePower = 0.111;
+        follower.minTurnPower = 0.091;
         // measured drive, for the FieldViewer simulator
         DriveSimulator.Params drive = new DriveSimulator.Params();
-        drive.maxForwardVel = 52;
-        drive.maxStrafeVel = 21;
-        drive.maxAngVel = Math.toRadians(198);
-        drive.timeConstant = 0.28;
-        drive.staticFrictionPower = 0.10;
-        return TuningFile.of(follower, drive, "Nov 21 12:23 PM");
+        drive.maxForwardVel = 41;
+        drive.maxStrafeVel = 45;
+        drive.maxAngVel = Math.toRadians(303);
+        drive.timeConstant = 0.32;
+        drive.staticFrictionPower = 0.04;
+        return TuningFile.of(follower, drive, "Dec 5");
     }
 
     /** Saves the tuner's results so every pure pursuit OpMode loads them from now on. */

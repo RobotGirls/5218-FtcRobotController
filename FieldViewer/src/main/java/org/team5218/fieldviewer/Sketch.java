@@ -32,13 +32,16 @@ final class Sketch {
         final boolean out;
         /** Launcher only: start spinning during the drive to this point. */
         final boolean windUp;
+        /** Launcher only: how long it spins before this step shoots. */
+        final double windUpSeconds;
 
-        Mech(Kind kind, boolean stop, double seconds, boolean out, boolean windUp) {
+        Mech(Kind kind, boolean stop, double seconds, boolean out, boolean windUp, double windUpSeconds) {
             this.kind = kind;
             this.stop = stop;
             this.seconds = Math.max(0, seconds);
             this.out = out;
             this.windUp = windUp;
+            this.windUpSeconds = Math.max(0, windUpSeconds);
         }
     }
 
@@ -210,9 +213,9 @@ final class Sketch {
                         // nothing to drive during, so it winds up here first
                         steps.add(new Mark("launcher " + n + " wind-up", 0, true, "this::windUp"));
                     }
-                    double estimate = m.seconds + (m.windUp && atStart ? settings.windUpSeconds : 0);
+                    double estimate = m.seconds + (m.windUp && atStart ? m.windUpSeconds : 0);
                     mark = new Mark("launcher " + n, estimate, !m.stop,
-                            "() -> shoot(" + num(m.seconds) + ")");
+                            "() -> shoot(" + num(m.seconds) + ", " + num(m.windUp ? m.windUpSeconds : 0) + ")");
                     break;
                 default:
                     mark = new Mark("turret " + n, m.seconds, !m.stop, "() -> runTurret(" + num(m.seconds) + ")");
@@ -391,9 +394,10 @@ final class Sketch {
                 .append(" * \"").append(quote(displayName())).append("\", made in the FieldViewer path editor. Paste this into a new\n")
                 .append(" * file named ").append(cls).append(".java in TeamCode/.../purepursuitautos; no other file needs to change.\n")
                 .append(" *\n")
-                .append(" * Mechanism power and the launcher's wind-up are below, editable live in FTC Dashboard or from\n")
-                .append(" * the FieldViewer's Mechanisms card (with \"Send live to robot\" on). A mechanism whose motor\n")
-                .append(" * isn't in the robot config is skipped: its steps just wait, so the OpMode still runs.\n")
+                .append(" * Mechanism power is below, editable live in FTC Dashboard or from the FieldViewer's Mechanisms\n")
+                .append(" * card (with \"Send live to robot\" on). Each launcher step's shoot and wind-up times are in\n")
+                .append(" * mechanisms(). A mechanism whose motor isn't in the robot config is skipped: its steps just\n")
+                .append(" * wait, so the OpMode still runs.\n")
                 .append(" */\n")
                 .append("@Config\n")
                 .append("@Autonomous(name = \"PP ").append(quote(displayName())).append("\", group = \"Pure Pursuit\")\n")
@@ -401,8 +405,6 @@ final class Sketch {
                 .append("    /** Intake power: intake steps spin like B in the TeleOp, outtake steps like X. */\n")
                 .append("    public static double INTAKE_POWER = ").append(num(settings.intakePower)).append(";\n")
                 .append("    public static double LAUNCHER_POWER = ").append(num(settings.launcherPower)).append(";\n")
-                .append("    /** A launcher step that winds up shoots once the launcher has spun this long. */\n")
-                .append("    public static double LAUNCHER_WIND_UP_SECONDS = ").append(num(settings.windUpSeconds)).append(";\n")
                 .append("    /** Placeholder: 0 keeps the turret still, so turret steps just wait. */\n")
                 .append("    public static double TURRET_POWER = ").append(num(settings.turretPower)).append(";\n\n")
                 .append("    /** UDP port the FieldViewer sends mechanism settings to when \"Send live to robot\" is on. */\n")
@@ -472,14 +474,17 @@ final class Sketch {
                 .append("            return false;\n")
                 .append("        };\n")
                 .append("    }\n\n")
-                .append("    /** Shoots for a while; after a wind-up, first waits until the launcher has spun long enough. */\n")
-                .append("    private Action shoot(final double seconds) {\n")
+                .append("    /**\n")
+                .append("     * Shoots for a while. After a wind-up, first waits until the launcher has spun windUpSeconds\n")
+                .append("     * (0 for a step without wind-up).\n")
+                .append("     */\n")
+                .append("    private Action shoot(final double seconds, final double windUpSeconds) {\n")
                 .append("        return new Action() {\n")
                 .append("            private Timed shot;\n\n")
                 .append("            @Override\n")
                 .append("            public boolean run(TelemetryPacket packet) {\n")
                 .append("                if (shot == null) {\n")
-                .append("                    if (windUpStart >= 0 && (System.nanoTime() - windUpStart) / 1e9 < LAUNCHER_WIND_UP_SECONDS) {\n")
+                .append("                    if (windUpStart >= 0 && (System.nanoTime() - windUpStart) / 1e9 < windUpSeconds) {\n")
                 .append("                        packet.put(\"launcher\", \"winding up\");\n")
                 .append("                        return true;\n")
                 .append("                    }\n")
@@ -583,7 +588,6 @@ final class Sketch {
                 .append("                switch (kv[0].trim()) {\n")
                 .append("                    case \"intakePower\": INTAKE_POWER = value; break;\n")
                 .append("                    case \"launcherPower\": LAUNCHER_POWER = value; break;\n")
-                .append("                    case \"windUpSeconds\": LAUNCHER_WIND_UP_SECONDS = value; break;\n")
                 .append("                    case \"turretPower\": TURRET_POWER = value; break;\n")
                 .append("                    default: break;\n")
                 .append("                }\n")

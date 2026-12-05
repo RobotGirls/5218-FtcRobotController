@@ -68,7 +68,9 @@ public final class MecanumDrive {
 
         // drive model parameters
 
-        public double inPerTick = 0.001293661060802;
+        // Pinpoint pods: measured Dec 5 2026 with PP Push Localization Test (pushed 48 in, the old
+        // 0.001293661060802 from last season's localizer read 30.7 in)
+        public double inPerTick = 0.0020226622;
         public double lateralInPerTick = 0.0008849701064519379;
         public double trackWidthTicks = 8283.798733857164;
         // feedforward parameters (in tick units)

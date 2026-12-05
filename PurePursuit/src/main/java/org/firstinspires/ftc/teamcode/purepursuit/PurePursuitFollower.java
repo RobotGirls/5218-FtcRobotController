@@ -69,6 +69,26 @@ public final class PurePursuitFollower {
         public double passedTolerance = 3;
         /** End heading tolerance (rad). */
         public double headingTolerance = Math.toRadians(3);
+
+        /**
+         * A path also ends if the robot sits still this long within stallDistance of the end, so
+         * a robot whose min power can't overcome friction moves on instead of waiting forever.
+         */
+        public double stallSeconds = 1.0;
+        /** How close (in) to the last point the robot must be for a stall to end the path. */
+        public double stallDistance = 4;
+        /** Below this speed (in/s) the robot counts as stopped. */
+        public double stallSpeed = 1;
+        /** Below this turn speed (rad/s) the robot counts as stopped. */
+        public double stallTurnSpeed = Math.toRadians(5);
+        /** An end-heading turn that stalls within this many radians counts as done. */
+        public double stallHeadingTolerance = Math.toRadians(10);
+        /**
+         * While the robot is stopped short of its target, min move and turn power grow by this
+         * much per second (up to maxStallBoost), so friction can't hold it still forever.
+         */
+        public double stallBoostPerSecond = 0.4;
+        public double maxStallBoost = 0.3;
     }
 
     public enum Phase { FOLLOWING, TURNING, DONE }
@@ -128,6 +148,10 @@ public final class PurePursuitFollower {
     private double progress = 0;
     private Phase phase = Phase.FOLLOWING;
     private Output lastOutput;
+    private double stalledFor = 0;
+    private boolean endedStalled = false;
+    /** Extra min power while stuck; rises while stopped, falls once moving again. */
+    private double boost = 0;
 
     /**
      * @param holonomic true for mecanum (can strafe), false for tank
@@ -182,13 +206,24 @@ public final class PurePursuitFollower {
         return lastOutput;
     }
 
+    /** True if the path ended because the robot stopped short (see Params.stallSeconds). */
+    public boolean endedStalled() {
+        return endedStalled;
+    }
+
+    /** One loop without stall detection; see {@link #update(Pose2d, PoseVelocity2d, double)}. */
+    public Output update(Pose2d pose, PoseVelocity2d robotVel) {
+        return update(pose, robotVel, 0);
+    }
+
     /**
      * Runs one loop of the follower.
      *
      * @param pose     current pose from the Road Runner localizer
      * @param robotVel current robot relative velocity from the localizer (in/s, rad/s)
+     * @param dt       seconds since the last update, for stall detection (0 turns it off)
      */
-    public Output update(Pose2d pose, PoseVelocity2d robotVel) {
+    public Output update(Pose2d pose, PoseVelocity2d robotVel, double dt) {
         Vector2d position = pose.position;
         double heading = pose.heading.toDouble();
         if (line == null) {
@@ -201,6 +236,10 @@ public final class PurePursuitFollower {
 
         Vector2d end = line.vertices.get(line.vertices.size() - 1);
         double distanceToEnd = distance(position, end);
+        boolean stopped = dt > 0 && robotVel.linearVel.norm() < params.stallSpeed
+                && Math.abs(robotVel.angVel) < params.stallTurnSpeed;
+        boost = clip(boost + (stopped ? dt : -dt) * params.stallBoostPerSecond,
+                0, params.maxStallBoost);
         int segment = line.segmentAt(progress);
         CurvePoint segmentPoint = points.get(segment + 1);
 
@@ -237,7 +276,11 @@ public final class PurePursuitFollower {
                 follow = end;
             }
 
-            if (reachedEnd(position, end, distanceToEnd, finalApproach)) {
+            boolean stalled = stalled(stopped && finalApproach
+                    && distanceToEnd < params.stallDistance, dt);
+            if (reachedEnd(position, end, distanceToEnd, finalApproach) || stalled) {
+                endedStalled = stalled;
+                stalledFor = 0;
                 phase = path.endHeading != null ? Phase.TURNING : Phase.DONE;
             } else {
                 double desiredHeading;
@@ -279,13 +322,13 @@ public final class PurePursuitFollower {
                 // keep creeping towards the target even when the decel ramp asks for less power
                 // than it takes to overcome friction (otherwise the robot stalls just short)
                 if (Math.abs(forward) >= Math.abs(strafe)) {
-                    forward = minPower(forward, params.minMovePower);
+                    forward = minPower(forward, params.minMovePower + boost);
                 } else {
-                    strafe = minPower(strafe, params.minMovePower);
+                    strafe = minPower(strafe, params.minMovePower + boost);
                 }
 
                 // turning fades out over the last few degrees so it doesn't wobble
-                turn = minPower(turn, params.minTurnPower)
+                turn = minPower(turn, params.minTurnPower + boost)
                         * clip(Math.abs(turnError) / params.turnSmoothRadians, 0, 1);
 
                 lastOutput = new Output(new PoseVelocity2d(new Vector2d(forward, strafe), turn),
@@ -305,7 +348,10 @@ public final class PurePursuitFollower {
                 lastHeading = heading;
                 turnError = turnBy - turned;
             }
-            if (Math.abs(turnError) < params.headingTolerance) {
+            boolean stalled = stalled(stopped
+                    && Math.abs(turnError) < params.stallHeadingTolerance, dt);
+            if (Math.abs(turnError) < params.headingTolerance || stalled) {
+                endedStalled |= stalled;
                 phase = Phase.DONE;
             } else {
                 // hold position on the last point while turning
@@ -314,7 +360,7 @@ public final class PurePursuitFollower {
                 double forward = move[0] * clip(move[2] / params.holdSmoothDistance, 0, 1);
                 double strafe = holonomic ? move[1] * clip(move[3] / params.holdSmoothDistance, 0, 1) : 0;
                 double turn = minPower(pointAngle(turnError, robotVel, segmentPoint.turnSpeed),
-                        params.minTurnPower);
+                        params.minTurnPower + boost);
                 turn *= clip(Math.abs(turnError) / params.turnSmoothRadians, 0, 1);
 
                 lastOutput = new Output(new PoseVelocity2d(new Vector2d(forward, strafe), turn),
@@ -328,6 +374,12 @@ public final class PurePursuitFollower {
         lastOutput = new Output(STOPPED, end, end, end, 0, 0, segment, line.length(),
                 line.length(), distanceToEnd, headingError, Phase.DONE);
         return lastOutput;
+    }
+
+    /** Counts up how long the robot has been stuck; true once that reaches stallSeconds. */
+    private boolean stalled(boolean stuckNow, double dt) {
+        stalledFor = stuckNow ? stalledFor + dt : 0;
+        return stalledFor >= params.stallSeconds && params.stallSeconds > 0;
     }
 
     private boolean reachedEnd(Vector2d position, Vector2d end, double distanceToEnd,

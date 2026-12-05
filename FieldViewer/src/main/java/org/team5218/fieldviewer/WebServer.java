@@ -339,7 +339,7 @@ final class WebServer {
         return value instanceof Number ? ((Number) value).doubleValue() : fallback;
     }
 
-    /** A point's mechanisms: [{kind, stop, seconds, out, windUp}, ...]; unknown kinds are skipped. */
+    /** A point's mechanisms: [{kind, stop, seconds, out, windUp, windUpSeconds}, ...]; unknown kinds are skipped. */
     @SuppressWarnings("unchecked")
     private static List<Sketch.Mech> mechs(Object value) {
         List<Sketch.Mech> mechs = new ArrayList<>();
@@ -358,7 +358,8 @@ final class WebServer {
                 continue;
             }
             mechs.add(new Sketch.Mech(kind, !Boolean.FALSE.equals(m.get("stop")), number(m.get("seconds"), 1),
-                    Boolean.TRUE.equals(m.get("out")), Boolean.TRUE.equals(m.get("windUp"))));
+                    Boolean.TRUE.equals(m.get("out")), Boolean.TRUE.equals(m.get("windUp")),
+                    number(m.get("windUpSeconds"), 1.5)));
         }
         return mechs;
     }
@@ -378,7 +379,7 @@ final class WebServer {
             return "{\"sent\":false,\"reason\":\"not connected to the robot (Live mode)\"}";
         }
         StringBuilder msg = new StringBuilder("FIELDVIEWER_MECH ");
-        for (String key : new String[] {"intakePower", "launcherPower", "windUpSeconds", "turretPower"}) {
+        for (String key : new String[] {"intakePower", "launcherPower", "turretPower"}) {
             Object value = request.get(key);
             if (value instanceof Number) {
                 msg.append(key).append('=').append(Json.num(((Number) value).doubleValue())).append(';');
