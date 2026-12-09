@@ -1,9 +1,11 @@
 package org.firstinspires.ftc.teamcode.purepursuitautos;
 
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.canvas.Canvas;
+import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.acmerobotics.roadrunner.Action;
 import com.acmerobotics.roadrunner.Pose2d;
 import com.acmerobotics.roadrunner.PoseVelocity2d;
-import com.acmerobotics.roadrunner.ftc.Actions;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.RobotLog;
@@ -89,7 +91,7 @@ public abstract class PurePursuitAutoBase extends LinearOpMode {
         }
 
         try {
-            Actions.runBlocking(plan);
+            runWithTelemetry(plan, drive, route);
             drive.stop();
             reportSettle(drive, route);
         } finally {
@@ -97,6 +99,33 @@ public abstract class PurePursuitAutoBase extends LinearOpMode {
             stopMechanisms();
             // The TeleOp starts from here instead of guessing where the auto ended.
             PoseStorage.save(drive.getPose());
+        }
+    }
+
+    /**
+     * Like Actions.runBlocking, but also shows the current step on the Driver Station, so a run
+     * that hangs shows which step it's waiting on without FTC Dashboard.
+     */
+    private void runWithTelemetry(Action plan, PurePursuitDrive drive, Route route) {
+        FtcDashboard dashboard = FtcDashboard.getInstance();
+        Canvas preview = new Canvas();
+        plan.preview(preview);
+        ElapsedTime timer = new ElapsedTime();
+        boolean running = true;
+        while (running && opModeIsActive()) {
+            TelemetryPacket packet = new TelemetryPacket();
+            packet.fieldOverlay().getOperations().addAll(preview.getOperations());
+            running = plan.run(packet);
+            dashboard.sendTelemetryPacket(packet);
+
+            telemetry.addData("Route", route.name);
+            telemetry.addData("Time (s)", "%.1f", timer.seconds());
+            telemetry.addData("Step", drive.getStatus());
+            if (!Double.isNaN(drive.getDistanceToEnd())) {
+                telemetry.addData("Distance to end (in)", "%.1f", drive.getDistanceToEnd());
+            }
+            telemetry.addData("Pose", formatPose(drive.getPose()));
+            telemetry.update();
         }
     }
 

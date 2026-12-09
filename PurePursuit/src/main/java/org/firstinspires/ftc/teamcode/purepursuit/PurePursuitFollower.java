@@ -89,6 +89,19 @@ public final class PurePursuitFollower {
          */
         public double stallBoostPerSecond = 0.4;
         public double maxStallBoost = 0.3;
+
+        /** A copy with every field, so a caller can change one without touching the shared tuning. */
+        public Params copy() {
+            Params copy = new Params();
+            for (java.lang.reflect.Field field : Params.class.getFields()) {
+                try {
+                    field.set(copy, field.get(this));
+                } catch (IllegalAccessException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+            return copy;
+        }
     }
 
     public enum Phase { FOLLOWING, TURNING, DONE }
