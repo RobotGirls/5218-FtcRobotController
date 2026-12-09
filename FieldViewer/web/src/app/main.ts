@@ -159,8 +159,61 @@ async function init(): Promise<void> {
   wireCanvas();
   wireKeys();
   subscribeLive(onLiveFrame, onLiveStatus);
-  void selectRoute(state.routes[0]?.name ?? SKETCH);
+  wireReload();
+  const restored = takeReloadState();
+  if (restored?.mecanum) {
+    state.holonomic = true;
+    document.querySelectorAll<HTMLButtonElement>('#drive button').forEach((b) =>
+      b.classList.toggle('active', b.dataset.drive === 'mecanum'));
+  }
+  const keep = restored && state.routes.some((r) => r.name === restored.route) ? restored.route : null;
+  void selectRoute(keep ?? state.routes[0]?.name ?? SKETCH);
   requestAnimationFrame(tick);
+}
+
+// ---- reload -----------------------------------------------------------------------------------
+
+const RELOAD_KEY = 'fieldviewer.afterReload';
+
+/** Set by the Electron preload; missing in a plain browser, where the button stays hidden. */
+const electronApp = (window as unknown as {
+  fieldViewer?: { reload(): Promise<{ ok: boolean; message?: string }> };
+}).fieldViewer;
+
+/** Reload rebuilds everything from the files on disk, so new routes show up without restarting. */
+function wireReload(): void {
+  const button = $<HTMLButtonElement>('reload-btn');
+  if (!electronApp) return;
+  button.hidden = false;
+  button.addEventListener('click', async () => {
+    const lost: string[] = [];
+    if (state.recordings.size) {
+      lost.push(state.recordings.size === 1 ? 'this session\'s recording' : `${state.recordings.size} recordings`);
+    }
+    if (state.sketch.points.length) lost.push('the sketch');
+    if (lost.length && !confirm(`Reloading clears ${lost.join(' and ')}. Use Save recording… or Copy Java first if you need them.\n\nReload anyway?`)) {
+      return;
+    }
+    try {
+      sessionStorage.setItem(RELOAD_KEY, JSON.stringify({ route: state.selected, mecanum: state.holonomic }));
+    } catch { /* storage off: start on the first route */ }
+    button.disabled = true;
+    const result = await electronApp.reload();
+    // on success the window has already loaded the new page; this only runs if it didn't
+    button.disabled = false;
+    if (result.message) alert(result.message);
+  });
+}
+
+/** The route and drivetrain from before a reload, so the window comes back where it was. */
+function takeReloadState(): { route: string; mecanum: boolean } | null {
+  try {
+    const saved = sessionStorage.getItem(RELOAD_KEY);
+    sessionStorage.removeItem(RELOAD_KEY);
+    return saved ? JSON.parse(saved) as { route: string; mecanum: boolean } : null;
+  } catch {
+    return null;
+  }
 }
 
 // ---- route list -------------------------------------------------------------------------------
@@ -1116,6 +1169,83 @@ function wireToolbar(): void {
   $('tb-snap').addEventListener('click', () => setSnap(!state.snap));
   $('tb-snap').classList.toggle('active', state.snap);
   $('tb-shot').addEventListener('click', screenshot);
+  wireToolbarDrag();
+}
+
+const TOOLBAR_POS_KEY = 'fieldviewer.toolbarPos';
+const TOOLBAR_MARGIN = 8;
+
+/**
+ * The grip on the toolbar's left drags it anywhere over the field, so it doesn't have to cover
+ * the top left corner. The spot is saved as a fraction of the free space, so it stays in the
+ * same place relative to the field when the window is resized. Double-click the grip to reset.
+ */
+function wireToolbarDrag(): void {
+  const pane = $('field-pane');
+  const bar = $('toolbar');
+  const grip = $('tb-grip');
+
+  const room = () => ({
+    x: Math.max(0, pane.clientWidth - bar.offsetWidth - 2 * TOOLBAR_MARGIN),
+    y: Math.max(0, pane.clientHeight - bar.offsetHeight - 2 * TOOLBAR_MARGIN),
+  });
+  const place = (fx: number, fy: number) => {
+    const r = room();
+    bar.style.left = `${TOOLBAR_MARGIN + clamp01(fx) * r.x}px`;
+    bar.style.top = `${TOOLBAR_MARGIN + clamp01(fy) * r.y}px`;
+  };
+  const saved = (): { fx: number; fy: number } | null => {
+    try {
+      const raw = localStorage.getItem(TOOLBAR_POS_KEY);
+      return raw ? JSON.parse(raw) as { fx: number; fy: number } : null;
+    } catch {
+      return null;
+    }
+  };
+  const restore = () => {
+    const pos = saved();
+    if (pos && pane.clientWidth > 0) place(pos.fx, pos.fy);
+  };
+  restore();
+  new ResizeObserver(restore).observe(pane);
+
+  let drag: { dx: number; dy: number } | null = null;
+  grip.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = bar.getBoundingClientRect();
+    drag = { dx: e.clientX - rect.left, dy: e.clientY - rect.top };
+    grip.setPointerCapture(e.pointerId);
+    bar.classList.add('dragging');
+  });
+  grip.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const paneRect = pane.getBoundingClientRect();
+    const r = room();
+    const fx = r.x ? (e.clientX - drag.dx - paneRect.left - TOOLBAR_MARGIN) / r.x : 0;
+    const fy = r.y ? (e.clientY - drag.dy - paneRect.top - TOOLBAR_MARGIN) / r.y : 0;
+    place(fx, fy);
+  });
+  const finish = () => {
+    if (!drag) return;
+    drag = null;
+    bar.classList.remove('dragging');
+    const r = room();
+    const fx = r.x ? (bar.offsetLeft - TOOLBAR_MARGIN) / r.x : 0;
+    const fy = r.y ? (bar.offsetTop - TOOLBAR_MARGIN) / r.y : 0;
+    try { localStorage.setItem(TOOLBAR_POS_KEY, JSON.stringify({ fx: clamp01(fx), fy: clamp01(fy) })); } catch { /* ignore */ }
+  };
+  grip.addEventListener('pointerup', finish);
+  grip.addEventListener('pointercancel', finish);
+  grip.addEventListener('dblclick', () => {
+    bar.style.left = '';
+    bar.style.top = '';
+    try { localStorage.removeItem(TOOLBAR_POS_KEY); } catch { /* ignore */ }
+  });
+}
+
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
 }
 
 function zoomBy(factor: number): void {

@@ -66,6 +66,9 @@ public final class PurePursuitDrive {
     private final LinkedList<Pose2d> poseHistory = new LinkedList<>();
     private String routeName = "";
     private double lastTuningSent = -1;
+    /** The last step status and distance to its end (NaN for markers), for Driver Station telemetry. */
+    private String status = "";
+    private double distanceToEnd = Double.NaN;
 
     public PurePursuitDrive(Hardware hardware, boolean holonomic) {
         this.hardware = hardware;
@@ -222,19 +225,19 @@ public final class PurePursuitDrive {
 
     /** Drive a pure pursuit path. Ends when the robot reaches the end (or the path's timeout). */
     public Action follow(PurePursuitPath path) {
-        return new FollowAction(new PurePursuitFollower(path, PurePursuitConfig.FOLLOWER, holonomic),
+        return new FollowAction(new PurePursuitFollower(path, PurePursuitConfig.followerForPaths(), holonomic),
                 path.timeoutSeconds, path.name);
     }
 
     /** Turn in place to a field heading (radians). */
     public Action turnTo(double heading) {
-        return new FollowAction(PurePursuitFollower.turnTo(heading, PurePursuitConfig.FOLLOWER, holonomic),
+        return new FollowAction(PurePursuitFollower.turnTo(heading, PurePursuitConfig.followerForPaths(), holonomic),
                 0, String.format("turn to %.0f deg", Math.toDegrees(heading)));
     }
 
     /** Turn in place by a signed amount (radians, + is counter-clockwise), like Road Runner's turn(). */
     public Action turnBy(double radians) {
-        return new FollowAction(PurePursuitFollower.turnBy(radians, PurePursuitConfig.FOLLOWER, holonomic),
+        return new FollowAction(PurePursuitFollower.turnBy(radians, PurePursuitConfig.followerForPaths(), holonomic),
                 0, String.format("turn %+.0f deg", Math.toDegrees(radians)));
     }
 
@@ -394,9 +397,20 @@ public final class PurePursuitDrive {
         this.routeName = routeName;
     }
 
+    public String getStatus() {
+        return status;
+    }
+
+    /** Distance (in) to the end of the path being followed, or NaN during a marker. */
+    public double getDistanceToEnd() {
+        return distanceToEnd;
+    }
+
     private void report(TelemetryPacket p, PurePursuitFollower follower,
                         PurePursuitFollower.Output out, String status) {
         Pose2d pose = getPose();
+        this.status = status;
+        this.distanceToEnd = out != null ? out.distanceToEnd : Double.NaN;
         p.put("route", routeName);
         p.put("status", status);
         p.put("x", pose.position.x);

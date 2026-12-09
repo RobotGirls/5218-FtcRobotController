@@ -308,7 +308,7 @@ public final class BioBuzzRoutes {
             .follow(strafeTo("to pickup", -20, 56, 0))
             .turn(Math.toRadians(90))
             .waitSeconds(3)
-            .follow(strafeToLinearHeading("to shoot 2", 35, 60, 90, 0))
+            .follow(strafeToLinearHeading( "to shoot 2", 35, 60, 90, 0))
             .marker(SHOOT, 2)
             .build();
 

@@ -41,6 +41,22 @@ public final class PurePursuitConfig {
     /** Follower tuning shared by every path. */
     public static PurePursuitFollower.Params FOLLOWER = new PurePursuitFollower.Params();
 
+    /**
+     * Lowest min move / turn power the autos use, whatever PP Auto Tuner saved. The tuner measures
+     * what moves the whole robot, but near the end of a path forward, strafe and turn partly cancel
+     * on three mecanum wheels, so only one wheel turned (Dec 5). The tuner itself ignores these.
+     */
+    public static double MIN_MOVE_POWER_FLOOR = 0.17;
+    public static double MIN_TURN_POWER_FLOOR = 0.14;
+
+    /** FOLLOWER with the min power floors applied, for running paths. */
+    public static PurePursuitFollower.Params followerForPaths() {
+        PurePursuitFollower.Params params = FOLLOWER.copy();
+        params.minMovePower = Math.max(params.minMovePower, MIN_MOVE_POWER_FLOOR);
+        params.minTurnPower = Math.max(params.minTurnPower, MIN_TURN_POWER_FLOOR);
+        return params;
+    }
+
     /** Send frames to the FieldViewer laptop app when it's connected. */
     public static boolean STREAM_TO_FIELD_VIEWER = true;
 

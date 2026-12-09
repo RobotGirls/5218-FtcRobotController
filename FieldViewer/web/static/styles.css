@@ -77,6 +77,10 @@ body.electron-mac .topbar { padding-left: 84px; }
 
 .topbar .segmented { margin: 0 auto; }
 .topbar-right { display: flex; align-items: center; gap: 10px; min-width: 220px; justify-content: flex-end; }
+.reload-btn { padding: 5px 11px; font-size: 12px; color: var(--muted); }
+.reload-btn:hover { color: var(--text); }
+.reload-btn:disabled { opacity: 0.5; cursor: wait; }
+.reload-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .season {
   font-size: 11px; color: var(--muted); padding: 4px 10px; border-radius: 999px;
   border: 1px solid var(--border);
@@ -354,6 +358,14 @@ body.electron-mac .topbar { padding-left: 84px; }
   border-radius: 12px; background: rgba(13, 17, 23, 0.88); border: 1px solid var(--border-strong);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); backdrop-filter: blur(6px); z-index: 1;
 }
+.tool-grip {
+  width: 16px; height: 32px; display: grid; place-items: center; border-radius: 6px;
+  color: var(--faint); cursor: grab; touch-action: none;
+}
+.tool-grip:hover { color: var(--muted); background: rgba(255, 255, 255, 0.05); }
+.tool-grip svg { width: 8px; height: 16px; fill: currentColor; }
+.toolbar.dragging { cursor: grabbing; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); }
+.toolbar.dragging .tool-grip { cursor: grabbing; color: var(--accent); }
 .tool {
   width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px;
   background: transparent; color: var(--muted); cursor: pointer; transition: background 0.12s, color 0.12s;

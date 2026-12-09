@@ -20,6 +20,12 @@ npm start
 `npm start` builds the UI, builds and starts the Java backend with Gradle, and opens the
 window. The first launch takes a little longer while Gradle and Electron download.
 
+After you change a route in Android Studio (or `git pull` a teammate's), press **Reload** at the
+top right. It rebuilds the routes, simulator and UI and restarts the backend without closing the
+window, and comes back on the same route. If the new code doesn't compile, it shows the error
+and keeps running the last version that worked. Recordings and an unsaved sketch are cleared,
+so it asks first. Changes to the Electron shell itself (`src/electron/`) still need `npm start`.
+
 Prefer a browser? Run `./gradlew :FieldViewer:run` from the repo root and it opens
 http://localhost:5218 (run `npm run build` in `web/` once first).
 
