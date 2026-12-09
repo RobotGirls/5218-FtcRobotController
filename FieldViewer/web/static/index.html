@@ -28,6 +28,11 @@
     <div class="topbar-right">
       <span class="season">BioBuzz 2026–27</span>
       <span class="pill" id="live-pill"><i></i><span>Robot offline</span></span>
+      <button class="btn reload-btn" id="reload-btn" hidden
+              title="Rebuild with the latest code (routes saved in Android Studio, git pull) and restart the simulator">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></svg>
+        Reload
+      </button>
       <button class="icon-btn small" id="help-btn" title="Keyboard shortcuts (?)">?</button>
     </div>
   </header>
@@ -61,6 +66,9 @@
       <canvas id="field"></canvas>
 
       <div class="toolbar" id="toolbar">
+        <div class="tool-grip" id="tb-grip" title="Drag to move the toolbar (double-click to put it back)">
+          <svg viewBox="0 0 10 20" aria-hidden="true"><circle cx="3" cy="4" r="1.3"/><circle cx="7" cy="4" r="1.3"/><circle cx="3" cy="10" r="1.3"/><circle cx="7" cy="10" r="1.3"/><circle cx="3" cy="16" r="1.3"/><circle cx="7" cy="16" r="1.3"/></svg>
+        </div>
         <button class="tool" id="tb-zoom-in" title="Zoom in (+)">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.3-4.3M11 8v6M8 11h6"/></svg>
         </button>
