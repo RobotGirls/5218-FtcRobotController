@@ -40,6 +40,10 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
     private CRServo transfer;
     double turretPower;
 
+    static final double GECKO_POWER = 1.0;
+
+    private CRServo geckoLeft, geckoRight;
+
     @Override
     public void init() {
         frontLeft = hardwareMap.get(DcMotorEx.class, "frontLeft");
@@ -72,6 +76,16 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
         // Not wired yet; it starts working once "transferServo" is added to the config.
         transfer = hardwareMap.tryGet(CRServo.class, "transferServo");
 
+
+
+        geckoLeft = hardwareMap.tryGet(CRServo.class, "geckoLeft");
+        geckoRight = hardwareMap.tryGet(CRServo.class, "geckoRight");
+
+        telemetry.addData("Gecko L", geckoLeft != null ? "found" : "not connected (geckoLeft)");
+        telemetry.addData("Gecko R", geckoRight != null ? "found" : "not connected (geckoRight)");
+        telemetry.addData("Gecko L", geckoLeft == null ? "not connected" : (gamepad2.y ? "ON" : "off"));
+        telemetry.addData("Gecko R", geckoRight == null ? "not connected" : (gamepad2.right_bumper ? "ON" : "off"));
+
         telemetry.addData("Status", "Initialized");
         telemetry.addData("Intake", intake != null ? "found" : "NOT FOUND (IntakeMotor)");
         telemetry.addData("Flywheel", flywheel != null ? "found" : "NOT FOUND (FlywheelMotor)");
@@ -100,6 +114,9 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
         turretPower = Math.abs(stick) > 0.05 ? stick * TURRET_POWER : 0;
         turret.setPower(turretPower);
 
+        if (geckoLeft != null) geckoLeft.setPower(gamepad2.y ? GECKO_POWER : 0);
+        if (geckoRight != null) geckoRight.setPower(gamepad2.right_bumper ? GECKO_POWER : 0);
+
         telemetry.addData("Slow mode", gamepad1.right_bumper ? "ON" : "off");
         telemetry.addData("Intake", intake == null ? "not connected" : String.format("%.2f", intakePower));
         //telemetry.addData("Flywheel", flywheel == null ? "not connected"
@@ -116,6 +133,8 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
         if (intake != null) intake.setPower(0);
         if (flywheel != null) flywheel.setPower(0);
         if (transfer != null) transfer.setPower(0);
+        if (geckoLeft != null) geckoLeft.setPower(0);
+        if (geckoRight != null) geckoRight.setPower(0);
         turret.setPower(0);
     }
 
