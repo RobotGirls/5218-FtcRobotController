@@ -28,7 +28,8 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
     static final double FLYWHEEL_POWER = 1.0;
     static final double INTAKE_POWER = 1.0;
 
-    static final double TURRET_POWER = 0.8;
+    static final double TURRET_POWER = 0.25;
+
 
     static final double TRANSFER_POWER = 1.0;
 
@@ -38,9 +39,9 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
 
     private DcMotorEx flywheel;
     private CRServo transfer;
-    double turretPower;
 
-    static final double GECKO_POWER = 1.0;
+    static final double GECKO_POWER = 0.5;
+
 
     private CRServo geckoLeft, geckoRight;
 
@@ -57,8 +58,10 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
             motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
             motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         }
-
+        //face forward when initialized
         turret = new Turret(hardwareMap);
+
+
 
         intake = hardwareMap.tryGet(DcMotorEx.class, "IntakeMotor");
         if (intake != null) {
@@ -81,15 +84,13 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
         geckoLeft = hardwareMap.tryGet(CRServo.class, "geckoLeft");
         geckoRight = hardwareMap.tryGet(CRServo.class, "geckoRight");
 
-        telemetry.addData("Gecko L", geckoLeft != null ? "found" : "not connected (geckoLeft)");
-        telemetry.addData("Gecko R", geckoRight != null ? "found" : "not connected (geckoRight)");
-        telemetry.addData("Gecko L", geckoLeft == null ? "not connected" : (gamepad2.y ? "ON" : "off"));
-        telemetry.addData("Gecko R", geckoRight == null ? "not connected" : (gamepad2.right_bumper ? "ON" : "off"));
-
         telemetry.addData("Status", "Initialized");
         telemetry.addData("Intake", intake != null ? "found" : "NOT FOUND (IntakeMotor)");
+        telemetry.addData("Turret", turret != null ? "found" : "NOT FOUND (turret)");
         telemetry.addData("Flywheel", flywheel != null ? "found" : "NOT FOUND (FlywheelMotor)");
         telemetry.addData("Transfer", transfer != null ? "found" : "not connected (transferServo)");
+        telemetry.addData("Gecko L", geckoLeft != null ? "found" : "not connected (geckoLeft)");
+        telemetry.addData("Gecko R", geckoRight != null ? "found" : "not connected (geckoRight)");
     }
 
     @Override
@@ -102,25 +103,24 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
         } else if (gamepad2.x) {
             intakePower = -INTAKE_POWER;
         }
-        if (intake != null) intake.setPower(intakePower);
 
-       // if (flywheel != null) flywheel.setPower(gamepad2.y ? FLYWHEEL_POWER : 0);
+        // Intake and gecko wheels run together
+        if (intake != null) intake.setPower(intakePower);
+        if (geckoLeft != null) geckoLeft.setPower(intakePower * GECKO_POWER);
+        if (geckoRight != null) geckoRight.setPower(intakePower * GECKO_POWER);
+
         double flywheelPower = Math.max(0, -gamepad2.left_stick_y) * FLYWHEEL_POWER;
         if (flywheelPower < 0.05) flywheelPower = 0;   // small deadzone for stick drift
         if (flywheel != null) flywheel.setPower(flywheelPower);
 
         if (transfer != null) transfer.setPower(gamepad2.a ? TRANSFER_POWER : 0);
         double stick = gamepad2.right_stick_x;
-        turretPower = Math.abs(stick) > 0.05 ? stick * TURRET_POWER : 0;
+        double turretPower = Math.abs(stick) > 0.05 ? stick * TURRET_POWER : 0;
         turret.setPower(turretPower);
-
-        if (geckoLeft != null) geckoLeft.setPower(gamepad2.y ? GECKO_POWER : 0);
-        if (geckoRight != null) geckoRight.setPower(gamepad2.right_bumper ? GECKO_POWER : 0);
 
         telemetry.addData("Slow mode", gamepad1.right_bumper ? "ON" : "off");
         telemetry.addData("Intake", intake == null ? "not connected" : String.format("%.2f", intakePower));
-        //telemetry.addData("Flywheel", flywheel == null ? "not connected"
-        //        : String.format("%s (%.0f ticks/s)", gamepad2.y ? "ON" : "off", flywheel.getVelocity()));
+        telemetry.addData("Gecko", "%.2f", intakePower * GECKO_POWER);
         telemetry.addData("Flywheel", flywheel == null ? "not connected"
                 : String.format("%.2f power (%.0f ticks/s)", flywheelPower, flywheel.getVelocity()));
         telemetry.addData("Transfer", transfer == null ? "not connected" : (gamepad2.a ? "feeding" : "off"));

@@ -161,7 +161,7 @@ public class LimelightSensor {
     }
 
     public boolean isValidShooting() {
-
+        if (myTag == null) return false;
         double xValue1;
         double dToTag1;
         dToTag1 = getDistance(myTag);
@@ -171,10 +171,8 @@ public class LimelightSensor {
         myTelemetry.addData("Distance to Tag", dToTag1);
 
 
-        if (xValue1 >= Min_X && xValue1 <= Max_X && dToTag1 >= Min_D && dToTag1 <= Max_D) {
-            validShooting = true;
-        }
-
+        validShooting = xValue1 >= Min_X && xValue1 <= Max_X
+                && dToTag1 >= Min_D && dToTag1 <= Max_D;
         return validShooting;
     }
 

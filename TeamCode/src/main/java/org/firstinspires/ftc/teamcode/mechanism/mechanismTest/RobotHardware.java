@@ -25,10 +25,10 @@ public class RobotHardware {
 
         // Define and Initialize Motors using the exact names from the
         // Driver Station config
-        frontLeft = hwMap.get(DcMotor.class, "leftFront");
-        frontRight = hwMap.get(DcMotor.class, "rightFront");
-        backLeft = hwMap.get(DcMotor.class, "leftBack");
-        backRight = hwMap.get(DcMotor.class, "rightBack");
+        frontLeft = hwMap.get(DcMotor.class, "frontLeft");
+        frontRight = hwMap.get(DcMotor.class, "frontRight");
+        backLeft = hwMap.get(DcMotor.class, "backLeft");
+        backRight = hwMap.get(DcMotor.class, "backRight");
 
         // Set motor directions (Adjust based on your physical robot's gearing)
         frontLeft.setDirection(DcMotor.Direction.FORWARD);
