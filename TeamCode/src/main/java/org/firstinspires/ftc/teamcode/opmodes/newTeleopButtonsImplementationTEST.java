@@ -19,18 +19,17 @@ import org.firstinspires.ftc.teamcode.mechanism.Turret;
  * Mechanisms are looked up with tryGet, so a part missing from the robot config is skipped
  * and shown on telemetry instead of crashing on init.
  */
-@TeleOp(name = "newTeleopButtonsImplementationTEST", group = "Competition")
+@TeleOp(name = "LM2CompTeleopBiobuzz", group = "Competition")
 public class newTeleopButtonsImplementationTEST extends OpMode {
     /** Drive speed while slow mode (gamepad1 RB) is held. */
+    static final double FLYWHEEL_VELOCITY = 780;   // ticks/s, same as the autonomous
     static final double SLOW_MODE_SCALE = 0.4;
 
-    /** Flywheel power. Power, not velocity, so it spins even if its encoder isn't plugged in. */
-    static final double FLYWHEEL_POWER = 1.0;
     static final double INTAKE_POWER = 1.0;
 
     static final double TURRET_POWER = 0.25;
 
-
+    static final double FLYWHEEL_POWER = 1.0;
     static final double TRANSFER_POWER = 1.0;
 
     private DcMotorEx frontLeft, frontRight, backLeft, backRight;
@@ -73,9 +72,9 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
         if (flywheel != null) {
             flywheel.setDirection(DcMotorSimple.Direction.REVERSE);
             flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+            flywheel.setVelocityPIDFCoefficients(10, 0, 0, 37.7);
             flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         }
-
         // Not wired yet; it starts working once "transferServo" is added to the config.
         transfer = hardwareMap.tryGet(CRServo.class, "transferServo");
 
@@ -83,6 +82,7 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
 
         geckoLeft = hardwareMap.tryGet(CRServo.class, "geckoLeft");
         geckoRight = hardwareMap.tryGet(CRServo.class, "geckoRight");
+        geckoRight.setDirection(CRServo.Direction.REVERSE);
 
         telemetry.addData("Status", "Initialized");
         telemetry.addData("Intake", intake != null ? "found" : "NOT FOUND (IntakeMotor)");
@@ -109,9 +109,10 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
         if (geckoLeft != null) geckoLeft.setPower(intakePower * GECKO_POWER);
         if (geckoRight != null) geckoRight.setPower(intakePower * GECKO_POWER);
 
-        double flywheelPower = Math.max(0, -gamepad2.left_stick_y) * FLYWHEEL_POWER;
-        if (flywheelPower < 0.05) flywheelPower = 0;   // small deadzone for stick drift
-        if (flywheel != null) flywheel.setPower(flywheelPower);
+        double flywheelCmd = Math.max(0, -gamepad2.left_stick_y);
+        if (flywheelCmd < 0.05) flywheelCmd = 0;   // deadzone for stick drift
+
+        if (flywheel != null) flywheel.setPower(flywheelCmd * FLYWHEEL_POWER);
 
         if (transfer != null) transfer.setPower(gamepad2.a ? TRANSFER_POWER : 0);
         double stick = gamepad2.right_stick_x;
@@ -121,8 +122,7 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
         telemetry.addData("Slow mode", gamepad1.right_bumper ? "ON" : "off");
         telemetry.addData("Intake", intake == null ? "not connected" : String.format("%.2f", intakePower));
         telemetry.addData("Gecko", "%.2f", intakePower * GECKO_POWER);
-        telemetry.addData("Flywheel", flywheel == null ? "not connected"
-                : String.format("%.2f power (%.0f ticks/s)", flywheelPower, flywheel.getVelocity()));
+        telemetry.addData("Flywheel", flywheel == null ? "not connected" : String.format("%.2f power (%.0f ticks/s)", flywheelCmd, flywheel.getVelocity()));
         telemetry.addData("Transfer", transfer == null ? "not connected" : (gamepad2.a ? "feeding" : "off"));
         telemetry.addData("Turret", "%.2f (pos %d)", turretPower, turret.getCurrentPosition());
     }

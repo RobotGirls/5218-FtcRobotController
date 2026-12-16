@@ -33,8 +33,8 @@ public class LimelightSensor {
     boolean validShooting;
     Telemetry myTelemetry;
     boolean isRed;
-    public static final int[] BLUE_TAGS = {38, 39, 40, 41, 42, 43, 44, 45};
-    public static final int[] RED_TAGS = {30, 31, 32, 33, 34, 35, 36, 37};
+    public static final int[] BLUE_TAGS = {40,44};
+    public static final int[] RED_TAGS = {32,36};
     int[] targetIds;
 
     //for odometry tuning and debugging, if you are tracking exact
