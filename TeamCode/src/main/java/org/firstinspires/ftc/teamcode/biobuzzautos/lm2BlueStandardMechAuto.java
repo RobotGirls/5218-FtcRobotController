@@ -41,6 +41,7 @@ public class lm2BlueStandardMechAuto extends PurePursuitAutoBase {
     /** Intake power: intake steps spin like B in the TeleOp, outtake steps like X. */
     public static double INTAKE_POWER = 0.8;
     public static double LAUNCHER_POWER = 0.6;
+    public static double LAUNCHER_VELOCITY = 780;
     /** A launcher step that winds up shoots once the launcher has spun this long. */
     public static double LAUNCHER_WIND_UP_SECONDS = 1.5;
     /** Placeholder: 0 keeps the turret still, so turret steps just wait. */
@@ -102,7 +103,7 @@ public class lm2BlueStandardMechAuto extends PurePursuitAutoBase {
     private DcMotorEx intake, launcher;
     private Turret turret;
     /** When the launcher started spinning for a wind-up, or -1. */
-    private long windUpStart = -1;
+
     private volatile boolean listening;
 
     @Override
@@ -120,9 +121,11 @@ public class lm2BlueStandardMechAuto extends PurePursuitAutoBase {
             intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         }
         launcher = find("launcher", "FlywheelMotor");
+        launcher = find("launcher", "FlywheelMotor");
         if (launcher != null) {
-            launcher.setDirection(DcMotorSimple.Direction.FORWARD);
-            launcher.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+            launcher.setDirection(DcMotorSimple.Direction.REVERSE);   // was FORWARD with a negative power
+            launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);       // was RUN_WITHOUT_ENCODER
+            launcher.setVelocityPIDFCoefficients(10, 0, 0, 37.7);
         }
         if (hardwareMap.tryGet(DcMotor.class, "turret") != null) {
             turret = new Turret(hardwareMap);
@@ -165,32 +168,31 @@ public class lm2BlueStandardMechAuto extends PurePursuitAutoBase {
     }
 
     /** Starts the launcher spinning during the drive to a shot; the shot waits for the rest. */
-    private Action windUp() {
-        return packet -> {
-            if (launcher != null) launcher.setPower(-LAUNCHER_POWER);
-            windUpStart = System.nanoTime();
-            return false;
-        };
-    }
+
 
     /** Shoots for a while; after a wind-up, first waits until the launcher has spun long enough. */
     private Action shoot(final double seconds) {
         return new Action() {
             private Timed shot;
+            private long spinStart = -1;
 
             @Override
             public boolean run(TelemetryPacket packet) {
                 if (shot == null) {
-                    if (windUpStart >= 0 && (System.nanoTime() - windUpStart) / 1e9 < LAUNCHER_WIND_UP_SECONDS) {
-                        packet.put("launcher", "winding up");
+                    if (launcher != null) launcher.setVelocity(LAUNCHER_VELOCITY);
+                    if (spinStart < 0) spinStart = System.nanoTime();
+
+                    boolean atSpeed = launcher == null
+                            || launcher.getVelocity() >= LAUNCHER_VELOCITY * 0.95;
+                    boolean timedOut = (System.nanoTime() - spinStart) / 1e9 > 3;   // give up waiting after 3 s
+
+                    if (!atSpeed && !timedOut) {
+                        packet.put("launcher", "spinning up");
                         return true;
                     }
                     shot = new Timed(seconds) {
-                        @Override void start() { if (launcher != null) launcher.setPower(-LAUNCHER_POWER); }
-                        @Override void end() {
-                            if (launcher != null) launcher.setPower(0);
-                            windUpStart = -1;
-                        }
+                        @Override void start() { }
+                        @Override void end() { if (launcher != null) launcher.setPower(0); }
                     };
                 }
                 return shot.run(packet);
