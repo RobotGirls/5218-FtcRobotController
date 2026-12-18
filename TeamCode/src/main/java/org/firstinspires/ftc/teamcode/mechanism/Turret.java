@@ -7,8 +7,8 @@ public class Turret {
     public DcMotor turretMotor;
 
     // Wire-safe encoder limits (measure these on the robot, then stay a little inside them)
-    private static final int MIN_POS = -200;
-    private static final int MAX_POS = 200;
+    private static final int MIN_POS = -400;
+    private static final int MAX_POS = 400;
 
     // Where the turret is currently told to go (always kept inside the limits)
     private int targetPos = 0;

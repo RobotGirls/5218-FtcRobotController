@@ -29,7 +29,7 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
 
     static final double TURRET_POWER = 0.25;
 
-    static final double FLYWHEEL_POWER = 1.0;
+    static final double FLYWHEEL_POWER = 0.85;
     static final double TRANSFER_POWER = 1.0;
 
     private DcMotorEx frontLeft, frontRight, backLeft, backRight;
@@ -72,7 +72,6 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
         if (flywheel != null) {
             flywheel.setDirection(DcMotorSimple.Direction.REVERSE);
             flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-            flywheel.setVelocityPIDFCoefficients(10, 0, 0, 37.7);
             flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         }
         // Not wired yet; it starts working once "transferServo" is added to the config.

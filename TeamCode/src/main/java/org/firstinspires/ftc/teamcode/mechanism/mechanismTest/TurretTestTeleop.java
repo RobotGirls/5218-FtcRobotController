@@ -10,7 +10,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
 import org.firstinspires.ftc.teamcode.mechanism.Turret;
 
-@TeleOp(name = "TurretTestBiobuzzSCUBA")
+@TeleOp(name = "LM2 Limelight Teleop Red")
 public class TurretTestTeleop extends LinearOpMode {
     static final double INTAKE_POWER = 1.0;
     static final double GECKO_POWER = 0.5;
