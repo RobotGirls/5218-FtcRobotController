@@ -235,6 +235,19 @@ public final class BioBuzzRoutes {
                     .build())
             .build();
 
+    public static final Route LM2REDSHORT = Route.builder(
+                    "LM2: Red Short", Route.Alliance.NONE, new Pose2d(63, -12, Math.toRadians(180)))
+            .description("Built in the FieldViewer")
+            .follow(PurePursuitPath.builder().name("my route")
+                    .to(41, -12)
+                    .build())
+            .parallelMarker("intake 1 (in)", 3.5)
+            .marker("launcher 1", 3.5)
+            .follow(PurePursuitPath.builder().name("my route 2")
+                    .to(48, 60)
+                    .build())
+            .build();
+
 
     public static final Route LM2BLUESHORT = Route.builder(
                     "LM2: BLUE SHORT", Route.Alliance.NONE, new Pose2d(-63, 12, Math.toRadians(0)))
