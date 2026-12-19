@@ -22,12 +22,13 @@ import org.firstinspires.ftc.teamcode.mechanism.Turret;
 @TeleOp(name = "LM2CompTeleopBiobuzz", group = "Competition")
 public class newTeleopButtonsImplementationTEST extends OpMode {
     /** Drive speed while slow mode (gamepad1 RB) is held. */
-    static final double FLYWHEEL_VELOCITY = 780;   // ticks/s, same as the autonomous
+
     static final double SLOW_MODE_SCALE = 0.4;
 
     static final double INTAKE_POWER = 1.0;
 
     static final double TURRET_POWER = 0.25;
+    static final double FLYWHEEL_VELOCITY = 1000;   // ticks/s, tuned target
 
     static final double FLYWHEEL_POWER = 0.755;
     static final double TRANSFER_POWER = 1.0;
@@ -72,8 +73,8 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
         flywheel = hardwareMap.tryGet(DcMotorEx.class, "FlywheelMotor");
         if (flywheel != null) {
             flywheel.setDirection(DcMotorSimple.Direction.REVERSE);
-            flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-            flywheel.setVelocityPIDFCoefficients(10, 0, 0, 37.7);
+            flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+            flywheel.setVelocityPIDFCoefficients(300, 0, 0, 10.9);
             flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         }
         // Not wired yet; it starts working once "transferServo" is added to the config.
@@ -113,7 +114,14 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
         double flywheelCmd = Math.max(0, -gamepad2.left_stick_y);
         if (flywheelCmd < 0.05) flywheelCmd = 0;   // deadzone for stick drift
 
-        if (flywheel != null) flywheel.setPower(flywheelCmd * FLYWHEEL_POWER);
+        if (flywheel != null) {
+            if (flywheelCmd == 0) {
+                flywheel.setPower(0);                                   // let it coast down
+            } else {
+                flywheel.setVelocity(flywheelCmd * FLYWHEEL_VELOCITY);  // full stick = 1000
+            }
+        }
+
 
         if (transfer != null) transfer.setPower(gamepad2.a ? TRANSFER_POWER : 0);
         double stick = gamepad2.right_stick_x;
@@ -123,7 +131,7 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
         telemetry.addData("Slow mode", gamepad1.right_bumper ? "ON" : "off");
         telemetry.addData("Intake", intake == null ? "not connected" : String.format("%.2f", intakePower));
         telemetry.addData("Gecko", "%.2f", intakePower * GECKO_POWER);
-        telemetry.addData("Flywheel", flywheel == null ? "not connected" : String.format("%.2f power (%.0f ticks/s)", flywheelCmd, flywheel.getVelocity()));
+        telemetry.addData("Flywheel", flywheel == null ? "not connected" : String.format("target %.0f, actual %.0f ticks/s", flywheelCmd * FLYWHEEL_VELOCITY, flywheel.getVelocity()));
         telemetry.addData("Transfer", transfer == null ? "not connected" : (gamepad2.a ? "feeding" : "off"));
         telemetry.addData("Turret", "%.2f (pos %d)", turretPower, turret.getCurrentPosition());
     }
