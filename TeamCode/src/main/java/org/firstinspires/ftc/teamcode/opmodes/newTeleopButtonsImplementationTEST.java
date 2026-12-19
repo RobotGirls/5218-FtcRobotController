@@ -29,10 +29,11 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
 
     static final double TURRET_POWER = 0.25;
 
-    static final double FLYWHEEL_POWER = 0.75;
+    static final double FLYWHEEL_POWER = 0.755;
     static final double TRANSFER_POWER = 1.0;
 
     private DcMotorEx frontLeft, frontRight, backLeft, backRight;
+
     private DcMotorEx intake;
     private Turret turret;
 
