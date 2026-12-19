@@ -3,6 +3,8 @@ import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.acmerobotics.roadrunner.Action;
 import com.acmerobotics.roadrunner.Pose2d;
+import com.acmerobotics.roadrunner.SequentialAction;
+import com.acmerobotics.roadrunner.SleepAction;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -63,8 +65,8 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
     // same numbers as integrateMechAuto / the TeleOp
 
     /** Intake power: intake steps spin like B in the TeleOp, outtake steps like X. */
-    public static double INTAKE_POWER = 0.8;
-    public static double LAUNCHER_POWER = 0.85;
+    public static double INTAKE_POWER = 0.9;
+    public static double LAUNCHER_POWER = 0.7;
     public static double LAUNCHER_VELOCITY = 780;
     /** A launcher step that winds up shoots once the launcher has spun this long. */
     public static double LAUNCHER_WIND_UP_SECONDS = 1.5;
@@ -129,8 +131,12 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
     @Override
     protected MechanismBindings<Action> mechanisms() {
         return new MechanismBindings<Action>()
-                .register("launcher 1", () -> shoot(2))
-                .register("intake 1 (in)", () -> runIntake(1, 2))
+                .register("launcher 1", () -> shoot(3))
+        //        .register("intake 1 (in)", () -> runIntake(1, 2))
+                .register("intake 1 (in)", () -> new SequentialAction(
+                        new SleepAction(1.0),          // launcher spins up alone for 1s
+                        runIntake(1, 2)                // then intake runs for 2s
+                ))
                 .register("turret 1", () -> runTurret(1))
                 .register("intake 2 (in)", () -> runIntake(1, 2))
                 .register("launcher 2", () -> shoot(2))

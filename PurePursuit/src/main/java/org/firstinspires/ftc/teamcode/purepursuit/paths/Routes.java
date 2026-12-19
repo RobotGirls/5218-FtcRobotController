@@ -25,6 +25,7 @@ public final class Routes {
             BioBuzzRoutes.LM2_BLUE_STANDARD_MECH,
             BioBuzzRoutes.LM2_RED_STANDARD_MECH,
             BioBuzzRoutes.LM2_BLUE_GARDEN_MECH,
+            BioBuzzRoutes.LM2BLUESHORT,
             BioBuzzRoutes.BLUE_MECH_SHORT,
             BioBuzzRoutes.BLUE_MECH_CORNER,
             BioBuzzRoutes.BLUE_MECH_FLOWER,
