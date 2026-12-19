@@ -40,7 +40,7 @@ public class lm2BlueStandardMechAuto extends PurePursuitAutoBase {
 
     /** Intake power: intake steps spin like B in the TeleOp, outtake steps like X. */
     public static double INTAKE_POWER = 0.8;
-    public static double LAUNCHER_POWER = 0.6;
+    public static double LAUNCHER_POWER = 0.85;
     public static double LAUNCHER_VELOCITY = 780;
     /** A launcher step that winds up shoots once the launcher has spun this long. */
     public static double LAUNCHER_WIND_UP_SECONDS = 1.5;
@@ -58,46 +58,46 @@ public class lm2BlueStandardMechAuto extends PurePursuitAutoBase {
                     .reversed()
                     .fixedHeading(Math.toRadians(0))
                     .build())
-            .marker("launcher 1", 2)
-            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 2")
-                    .to(-54, 34.5)
-                    .linearHeading(Math.toRadians(0), Math.toRadians(180))
-                    .reversed()
-                    .to(-60,57)
-                    .build())
-            .marker("intake 1 (in)", 2)
-            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 3")
-                    .to(43, 40)
-                    .to(36, 12)
-                    .reversed()
-                    .fixedHeading(Math.toRadians(180))
-                    .build())
-            .marker("turret 1", 1)
-            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 4")
-                    .to(60, 19)
-                    .reversed()
-                    .linearHeading(Math.toRadians(180), Math.toRadians(45))
-                    .build())
-            .marker("intake 2 (in)", 2)
-
-
-            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 5")
-                    .to(43, 12)
-                    .reversed()
-                    .fixedHeading(Math.toRadians(45))
-                    .build())
-            .marker("launcher 2", 2)
-            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 6")
-                    .to(-21, 60)
-                    .reversed()
-                    .fixedHeading(Math.toRadians(45))
-                    .build())
-            .marker("intake 3 (in)", 2)
-            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 7")
-                    .to(30, 60)
-                    .reversed()
-                    .fixedHeading(Math.toRadians(45))
-                    .build())
+            .marker("launcher", 2)
+//            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 2")
+//                    .to(-54, 34.5)
+//                    .linearHeading(Math.toRadians(0), Math.toRadians(180))
+//                    .reversed()
+//                    .to(-60,57)
+//                    .build())
+//            .marker("intake 1 (in)", 2)
+//            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 3")
+//                    .to(43, 40)
+//                    .to(36, 12)
+//                    .reversed()
+//                    .fixedHeading(Math.toRadians(180))
+//                    .build())
+//            .marker("turret 1", 1)
+//            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 4")
+//                    .to(60, 19)
+//                    .reversed()
+//                    .linearHeading(Math.toRadians(180), Math.toRadians(45))
+//                    .build())
+//            .marker("intake 2 (in)", 2)
+//
+//
+//            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 5")
+//                    .to(43, 12)
+//                    .reversed()
+//                    .fixedHeading(Math.toRadians(45))
+//                    .build())
+//            .marker("launcher 2", 2)
+//            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 6")
+//                    .to(-21, 60)
+//                    .reversed()
+//                    .fixedHeading(Math.toRadians(45))
+//                    .build())
+//            .marker("intake 3 (in)", 2)
+//            .follow(PurePursuitPath.builder().name("lm2: blue standard mech copy 7")
+//                    .to(30, 60)
+//                    .reversed()
+//                    .fixedHeading(Math.toRadians(45))
+//                    .build())
             .build();
 
     private DcMotorEx intake, launcher;
@@ -124,8 +124,8 @@ public class lm2BlueStandardMechAuto extends PurePursuitAutoBase {
         launcher = find("launcher", "FlywheelMotor");
         if (launcher != null) {
             launcher.setDirection(DcMotorSimple.Direction.REVERSE);   // was FORWARD with a negative power
-            launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);       // was RUN_WITHOUT_ENCODER
-            launcher.setVelocityPIDFCoefficients(10, 0, 0, 37.7);
+            launcher.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);       // was RUN_WITHOUT_ENCODER
+
         }
         if (hardwareMap.tryGet(DcMotor.class, "turret") != null) {
             turret = new Turret(hardwareMap);

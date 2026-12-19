@@ -195,6 +195,62 @@ public final class BioBuzzRoutes {
             .follow(strafeToLinearHeading("to park" ,40,9,40.9,180))
             .build();
 
+    public static final Route LM2_BLUE_GARDEN_MECH = Route.builder(
+                    "LM2: BLUE GARDEN MECH", Route.Alliance.NONE, new Pose2d(-63, 36, Math.toRadians(-90)))
+            .description("Built in the FieldViewer")
+            .follow(PurePursuitPath.builder().name("lm2: blue garden mech")
+                    .to(-63, 8)
+                    .to(-45, 8)
+                    .build())
+            .marker("launcher 1", 2)
+            .follow(PurePursuitPath.builder().name("lm2: blue garden mech 2")
+                    .to(-45, 39)
+                    .to(-63, 57)
+                    .linearHeading(Math.toRadians(0), Math.toRadians(180))
+                    .build())
+            .marker("intake 1 (in)",2)
+            .follow(PurePursuitPath.builder().name("lm2: blue garden mech 3")
+                    .to(0, 48)
+                    .to(48, 36)
+                    .to(48, 12)
+                    .fixedHeading(Math.toRadians(90))
+                    .reversed()
+                    .build())
+            .marker("turret 1", 1)
+            .marker("launcher 2", 2)
+            .follow(PurePursuitPath.builder().name("lm2: blue garden mech 4")
+                    .to(60, 24)
+                    .to(48, 12)
+                    .reversed()
+                    .fixedHeading(90)
+                    .build())
+            .marker("launcher 3", 3)
+            .follow(PurePursuitPath.builder().name("lm2: blue garden mech 5")
+                    .to(-24, 60)
+                    .fixedHeading(Math.toRadians(90))
+                    .build())
+            .marker("intake 2 (in)", 2)
+            .follow(PurePursuitPath.builder().name("lm2: blue garden mech 6")
+                    .to(24, 60)
+                    .build())
+            .build();
+
+
+    public static final Route LM2BLUESHORT = Route.builder(
+                    "LM2: BLUE SHORT", Route.Alliance.NONE, new Pose2d(-63, 12, Math.toRadians(0)))
+            .description("Built in the FieldViewer")
+            .follow(PurePursuitPath.builder().name("my route")
+                    .to(-40, 12)
+                    .build())
+            .parallelMarker("launcher 1", 3)
+            .marker("intake 1 (in)", 3)
+            .follow(PurePursuitPath.builder().name("my route 2")
+                    .to(-40, 48)
+                    .to(24, 55)
+                    .build())
+            .build();
+
+
 
 
     public static final Route LM2_BLUE_STANDARD_MECH = Route.builder(

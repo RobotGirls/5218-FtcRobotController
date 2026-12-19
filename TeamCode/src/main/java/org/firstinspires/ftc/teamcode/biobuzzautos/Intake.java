@@ -30,9 +30,7 @@ public class Intake {
     }
 
     /** True if an intake motor was found in the config. */
-    public boolean isConnected() {
-        return intakeMotor != null;
-    }
+    public boolean isConnected() {return intakeMotor != null;}
 
     public class IntakeIn implements Action {
         // move the motor in the direction that moves the ball into the robot;
