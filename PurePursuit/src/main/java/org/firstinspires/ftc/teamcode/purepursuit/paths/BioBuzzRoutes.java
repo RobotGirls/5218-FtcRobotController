@@ -234,6 +234,34 @@ public final class BioBuzzRoutes {
                     .to(24, 60)
                     .build())
             .build();
+    public static final Route LM2BLUEGARDENSHORT = Route.builder(
+                    "LM2: Blue Garden Short", Route.Alliance.NONE, new Pose2d(-12, 63, Math.toRadians(-128.8)))
+            .description("Built in the FieldViewer")
+            .follow(PurePursuitPath.builder().name("LM2: Blue Garden Short")
+                    .to(-53, 12)
+                    .fixedHeading(Math.toRadians(0))
+                    .build())
+            .parallelMarker("launcher 1", 3.5)
+            .marker("intake 1 (in)", 3.5)
+            .follow(PurePursuitPath.builder().name("LM2: Blue Garden Short")
+                    .to(48, 12)
+                    .to(48, 58)
+                    .fixedHeading(Math.toRadians(0))
+                    .build())
+            .build();
+
+    public static final Route LM2REDSHORT = Route.builder(
+                    "LM2: Red Short", Route.Alliance.NONE, new Pose2d(63, -12, Math.toRadians(180)))
+            .description("Built in the FieldViewer")
+            .follow(PurePursuitPath.builder().name("my route")
+                    .to(41, -12)
+                    .build())
+            .parallelMarker("intake 1 (in)", 3.5)
+            .marker("launcher 1", 3.5)
+            .follow(PurePursuitPath.builder().name("my route 2")
+                    .to(48, 60)
+                    .build())
+            .build();
 
 
     public static final Route LM2BLUESHORT = Route.builder(
