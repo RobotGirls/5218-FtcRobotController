@@ -19,7 +19,7 @@ import org.firstinspires.ftc.teamcode.mechanism.Turret;
  * Mechanisms are looked up with tryGet, so a part missing from the robot config is skipped
  * and shown on telemetry instead of crashing on init.
  */
-@TeleOp(name = "LM2CompTeleopBiobuzz", group = "Competition")
+@TeleOp(name = "LM2CompTeleopBiobuzz isaiscool", group = "Competition")
 public class newTeleopButtonsImplementationTEST extends OpMode {
     /** Drive speed while slow mode (gamepad1 RB) is held. */
 
@@ -74,7 +74,7 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
         if (flywheel != null) {
             flywheel.setDirection(DcMotorSimple.Direction.REVERSE);
             flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-            flywheel.setVelocityPIDFCoefficients(300, 0, 0, 10.9);
+            flywheel.setVelocityPIDFCoefficients(250, 0, 0, 11.3);
             flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         }
         // Not wired yet; it starts working once "transferServo" is added to the config.
