@@ -82,8 +82,9 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
                     "My Route", Route.Alliance.NONE, new Pose2d(-63, 12, Math.toRadians(0)))
             .description("Built in the FieldViewer")
             .follow(PurePursuitPath.builder().name("my route")
+                    .to(-63, 12)
                     .build())
-            .parallelMarker("launcher 1", 5)
+            .parallelMarker("launcher 1", 6)
             .marker("intake 1 (in)", 3)
             .follow(PurePursuitPath.builder().name("my route 2")
                     .to(-40, 48)
@@ -100,6 +101,43 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
     @Override
     protected Route route() {
         return ROUTE;
+    }
+
+    public static double FEED_SECONDS = 0.3;   // tune: just long enough for one ball
+
+    private boolean launcherAtSpeed() {
+        return launcher == null
+                || Math.abs(launcher.getVelocity() - LAUNCHER_VELOCITY)
+                <= LAUNCHER_VELOCITY * SPEED_TOLERANCE;
+    }
+
+    private Action feed(final int balls) {
+        return new Action() {
+            private int fed = 0;
+            private boolean feeding = false;
+            private long since = -1;
+
+            @Override
+            public boolean run(TelemetryPacket packet) {
+                if (intake == null) return false;
+                long now = System.nanoTime();
+                if (since < 0) since = now;
+                double t = (now - since) / 1e9;
+                if (launcher != null) packet.put("launcher velocity", launcher.getVelocity());
+
+                if (!feeding && (launcherAtSpeed() || t > SPINUP_TIMEOUT)) {
+                    intake.setPower(INTAKE_POWER);
+                    feeding = true;
+                    since = now;
+                } else if (feeding && t > FEED_SECONDS) {
+                    intake.setPower(0);
+                    feeding = false;
+                    since = now;
+                    fed++;
+                }
+                return fed < balls;
+            }
+        };
     }
 
     @Override
@@ -138,12 +176,9 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
     @Override
     protected MechanismBindings<Action> mechanisms() {
         return new MechanismBindings<Action>()
-                .register("launcher 1", () -> shoot(5))
-        //        .register("intake 1 (in)", () -> runIntake(1, 2))
-                .register("intake 1 (in)", () -> new SequentialAction(
-                        new SleepAction(2.0),          // launcher spins up alone for 2s
-                        runIntake(1, 3)                // then intake runs for 3s
-                ))
+        //        .register("launcher 1", () -> shoot(5))
+                .register("launcher 1", () -> shoot(8))
+                .register("intake 1 (in)", () -> feed(3))
                 .register("turret 1", () -> runTurret(1))
                 .register("intake 2 (in)", () -> runIntake(1, 2))
                 .register("launcher 2", () -> shoot(2))
@@ -178,23 +213,10 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
             private Timed shot;
             private long spinStart = -1;
 
-            private boolean launcherAtSpeed() {
-                return launcher == null
-                        || Math.abs(launcher.getVelocity() - LAUNCHER_VELOCITY) <= LAUNCHER_VELOCITY * SPEED_TOLERANCE;
-            }
 
-            private Action waitForLauncher(){
-                return new Action(){
-                    private long start = -1;
 
-                    @Override
-                    public boolean run(TelemetryPacket packet){
-                        if (start < 0) start = System.nanoTime();
-                        boolean timedOut = (System.nanoTime() - start)/ 1e9 > SPINUP_TIMEOUT;
-                        return (!launcherAtSpeed()|| timedOut);
-                    }
-                };
-            }
+
+
 
             @Override
             public boolean run(TelemetryPacket packet) {
