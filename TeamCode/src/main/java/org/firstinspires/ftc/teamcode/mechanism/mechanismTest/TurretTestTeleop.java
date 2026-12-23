@@ -23,23 +23,11 @@ public class TurretTestTeleop extends LinearOpMode {
         LimelightSensor limelightSensor = new LimelightSensor(hardwareMap, telemetry, IS_RED);
         Turret turret = new Turret(hardwareMap);
 
-        // Mechanisms
-        DcMotorEx intakeMotor = hardwareMap.get(DcMotorEx.class, "IntakeMotor");
-        intakeMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-        intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-
-        CRServo geckoLeft = hardwareMap.get(CRServo.class, "geckoLeft");
-        CRServo geckoRight = hardwareMap.get(CRServo.class, "geckoRight");
-
-        // DcMotorEx forwardFlywheel = hardwareMap.get(DcMotorEx.class, "ForwardFlywheel");
 
 
         boolean autoAlign = false;
         boolean lastA = false;
-        telemetry.addData("Intake", intakeMotor != null ? "found and initialized" : "NOT FOUND (IntakeMotor)");
-        telemetry.addData("Gecko L", geckoLeft != null ? "found" : "not connected (geckoLeft)");
-        telemetry.addData("Gecko R", geckoRight != null ? "found" : "not connected (geckoRight)");
+
         telemetry.addData("Status", "Initialized..press play");
         telemetry.update();
 
@@ -50,19 +38,7 @@ public class TurretTestTeleop extends LinearOpMode {
             robot.gamepadHandler(gamepad1);
 
             // Intake always works, whether or not auto-align is on
-            double intakePower = 0;
-            if (gamepad2.b) {
-                intakePower = INTAKE_POWER;
-            } else if (gamepad2.x) {
-                intakePower = -INTAKE_POWER;
-            }
-            intakeMotor.setPower(intakePower);
-            // Intake and gecko wheels run together
-            if (geckoLeft != null) geckoLeft.setPower(intakePower * GECKO_POWER);
-            if (geckoRight != null) geckoRight.setPower(intakePower * GECKO_POWER);
 
-            // forwardFlywheel.setPower(gamepad2.right_stick_y);
-            // backwardFlywheel.setPower(gamepad2.right_stick_y);
 
             // Press A on gamepad 2 to toggle auto-align (only flips on the press, not every loop)
             if (gamepad2.a && !lastA) {
