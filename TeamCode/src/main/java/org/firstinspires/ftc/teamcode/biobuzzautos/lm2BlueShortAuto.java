@@ -60,12 +60,12 @@ import java.nio.charset.StandardCharsets;
  * spin-up and just feed, so the auto still runs before the flywheel is on the robot.
  */
 @Config
-@Autonomous(name = "LM2: Blue Short Auto", group = "Biobuzz Autos")
+@Autonomous(name = "LM2: Blue Short Autohola", group = "Biobuzz Autos")
 public class lm2BlueShortAuto extends PurePursuitAutoBase {
     // same numbers as integrateMechAuto / the TeleOp
 
     /** Intake power: intake steps spin like B in the TeleOp, outtake steps like X. */
-    public static double INTAKE_POWER = 0.9;
+    public static double INTAKE_POWER = 1.0;
     public static double LAUNCHER_VELOCITY = 1000;
     /** A launcher step that winds up shoots once the launcher has spun this long. */
     public static double LAUNCHER_WIND_UP_SECONDS = 1.5;
@@ -154,7 +154,7 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
         if (launcher != null) {
             launcher.setDirection(DcMotorSimple.Direction.REVERSE);
             launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-            launcher.setVelocityPIDFCoefficients(300,0,0,10.9);
+            launcher.setVelocityPIDFCoefficients(250,0,0,11.3);
             launcher.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         }
@@ -178,7 +178,7 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
         return new MechanismBindings<Action>()
         //        .register("launcher 1", () -> shoot(5))
                 .register("launcher 1", () -> shoot(8))
-                .register("intake 1 (in)", () -> feed(3))
+                .register("intake 1 (in)", () -> feed(4))
                 .register("turret 1", () -> runTurret(1))
                 .register("intake 2 (in)", () -> runIntake(1, 2))
                 .register("launcher 2", () -> shoot(2))
