@@ -25,34 +25,8 @@ import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 
 
-
-
-
-
-import com.acmerobotics.dashboard.config.Config;
-import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
-import com.acmerobotics.roadrunner.Action;
-import com.acmerobotics.roadrunner.Pose2d;
-import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
-import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
-import com.qualcomm.robotcore.util.RobotLog;
-
-import org.firstinspires.ftc.teamcode.mechanism.Turret;
-import org.firstinspires.ftc.teamcode.purepursuit.MechanismBindings;
-import org.firstinspires.ftc.teamcode.purepursuit.PurePursuitPath;
-import org.firstinspires.ftc.teamcode.purepursuit.Route;
-import org.firstinspires.ftc.teamcode.purepursuitautos.PurePursuitAutoBase;
-
-import java.net.DatagramPacket;
-import java.net.DatagramSocket;
-import java.net.InetSocketAddress;
-import java.net.SocketTimeoutException;
-import java.nio.charset.StandardCharsets;
-
 /**
- * Runs BioBuzzRoutes.LM2_BLUE_STANDARD_MECH with pure pursuit. At each "shoot" marker it spins up
+ * Runs BioBuzzRoutes.LM3_RED_STANDARD_MECH with pure pursuit. At each "shoot" marker it spins up
  * the FlywheelMotor and feeds with the IntakeMotor; at each "intake" marker it runs the intake
  * while driving to pick up.
  *
@@ -60,13 +34,13 @@ import java.nio.charset.StandardCharsets;
  * spin-up and just feed, so the auto still runs before the flywheel is on the robot.
  */
 @Config
-@Autonomous(name = "LM2: Blue Short Autohola", group = "Biobuzz Autos")
-public class lm2BlueShortAuto extends PurePursuitAutoBase {
+@Autonomous(name = "LM3: Red Short Auto", group = "Biobuzz Autos")
+public class lm3RedShortAuto extends PurePursuitAutoBase {
     // same numbers as integrateMechAuto / the TeleOp
 
     /** Intake power: intake steps spin like B in the TeleOp, outtake steps like X. */
     public static double INTAKE_POWER = 1.0;
-    public static double LAUNCHER_VELOCITY = 1000;
+    public static double LAUNCHER_VELOCITY = 952;
     /** A launcher step that winds up shoots once the launcher has spun this long. */
     public static double LAUNCHER_WIND_UP_SECONDS = 1.5;
     /** Placeholder: 0 keeps the turret still, so turret steps just wait. */
@@ -79,16 +53,16 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
     public static double SPINUP_TIMEOUT = 3;       // stop waiting after this many seconds
 
     public static final Route ROUTE = Route.builder(
-                    "My Route", Route.Alliance.NONE, new Pose2d(-63, 12, Math.toRadians(0)))
+                    "My Route", Route.Alliance.NONE, new Pose2d(63, -12, Math.toRadians(180)))
             .description("Built in the FieldViewer")
             .follow(PurePursuitPath.builder().name("my route")
-                    .to(-63, 12)
+                    .to(63, -12)
                     .build())
-            .parallelMarker("launcher 1", 6)
-            .marker("intake 1 (in)", 3)
+            .parallelMarker("intake 1 (in)", 5)
+            .marker("launcher 1", 6)
             .follow(PurePursuitPath.builder().name("my route 2")
-                    .to(-40, 48)
-                    .to(24, 55)
+                    .to(48, -48)
+                    .to(-24, -60)
                     .build())
             .build();
 
@@ -103,7 +77,8 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
         return ROUTE;
     }
 
-    public static double FEED_SECONDS = 0.3;   // tune: just long enough for one ball
+    public static double FEED_SECONDS = 0.1;
+    public static double PAUSE_SECONDS = 0.6;   // minimum gap between balls// tune: just long enough for one ball
 
     private boolean launcherAtSpeed() {
         return launcher == null
@@ -125,7 +100,7 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
                 double t = (now - since) / 1e9;
                 if (launcher != null) packet.put("launcher velocity", launcher.getVelocity());
 
-                if (!feeding && (launcherAtSpeed() || t > SPINUP_TIMEOUT)) {
+                if (!feeding && t >= PAUSE_SECONDS && (launcherAtSpeed() || t > SPINUP_TIMEOUT)) {
                     intake.setPower(INTAKE_POWER);
                     feeding = true;
                     since = now;
@@ -154,7 +129,7 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
         if (launcher != null) {
             launcher.setDirection(DcMotorSimple.Direction.REVERSE);
             launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-            launcher.setVelocityPIDFCoefficients(250,0,0,11.3);
+            launcher.setVelocityPIDFCoefficients(300,0,0,11.5);
             launcher.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         }
@@ -176,9 +151,9 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
     @Override
     protected MechanismBindings<Action> mechanisms() {
         return new MechanismBindings<Action>()
-        //        .register("launcher 1", () -> shoot(5))
+                //        .register("launcher 1", () -> shoot(5))
                 .register("launcher 1", () -> shoot(8))
-                .register("intake 1 (in)", () -> feed(4))
+                .register("intake 1 (in)", () -> feed(5))
                 .register("turret 1", () -> runTurret(1))
                 .register("intake 2 (in)", () -> runIntake(1, 2))
                 .register("launcher 2", () -> shoot(2))
@@ -197,7 +172,7 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
 
     /** Runs the intake for a while: direction 1 intakes (B in the TeleOp), -1 outtakes (X). */
     private Action runIntake(final int direction, final double seconds) {
-        return new org.firstinspires.ftc.teamcode.biobuzzautos.lm2BlueShortAuto.Timed(seconds) {
+        return new org.firstinspires.ftc.teamcode.biobuzzautos.lm3RedShortAuto.Timed(seconds) {
             @Override void start() { if (intake != null) intake.setPower(direction * INTAKE_POWER); }
             @Override void end() { if (intake != null) intake.setPower(0); }
         };
@@ -209,8 +184,8 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
     /** Shoots for a while; after a wind-up, first waits until the launcher has spun long enough. */
     private Action shoot(final double seconds) {
         return new Action() {
-            //private org.firstinspires.ftc.teamcode.biobuzzautos.lm2BlueShortAuto.Timed shot;
-            private Timed shot;
+            //private org.firstinspires.ftc.teamcode.biobuzzautos.lm3RedShortAuto.Timed shot;
+            private org.firstinspires.ftc.teamcode.biobuzzautos.lm3RedShortAuto.Timed shot;
             private long spinStart = -1;
 
 
@@ -226,8 +201,8 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
                     if (launcher != null) launcher.setVelocity(LAUNCHER_VELOCITY);
                     if (spinStart < 0) spinStart = System.nanoTime();
 
-                //    boolean atSpeed = launcher == null
-                //            || launcher.getVelocity() >= LAUNCHER_VELOCITY * 0.95;
+                    //    boolean atSpeed = launcher == null
+                    //            || launcher.getVelocity() >= LAUNCHER_VELOCITY * 0.95;
                     boolean timedOut = (System.nanoTime() - spinStart) / 1e9 > SPINUP_TIMEOUT;
                     packet.put("launcher velocity", launcher != null ? launcher.getVelocity() : 0);
                     packet.put("launcher target", LAUNCHER_VELOCITY);
@@ -240,7 +215,7 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
 //                        @Override void start() { }
 //                        @Override void end() { if (launcher != null) launcher.setPower(0); }
 //                    };
-                    shot = new Timed(seconds) {
+                    shot = new org.firstinspires.ftc.teamcode.biobuzzautos.lm3RedShortAuto.Timed(seconds) {
                         @Override void start() {}
                         @Override void end(){ if (launcher != null) launcher.setPower(0);}
                     };
@@ -252,7 +227,7 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
 
     /** Turret placeholder: runs at TURRET_POWER (0 for now) for a while. */
     private Action runTurret(final double seconds) {
-        return new org.firstinspires.ftc.teamcode.biobuzzautos.lm2BlueShortAuto.Timed(seconds) {
+        return new org.firstinspires.ftc.teamcode.biobuzzautos.lm3RedShortAuto.Timed(seconds) {
             @Override void start() { if (turret != null) turret.setPower(TURRET_POWER); }
             @Override void end() { if (turret != null) turret.setPower(0); }
         };
@@ -328,9 +303,9 @@ public class lm2BlueShortAuto extends PurePursuitAutoBase {
                     apply(new String(packet.getData(), 0, packet.getLength(), StandardCharsets.UTF_8));
                 }
             } catch (Exception e) {
-                RobotLog.ww("PPLM2", "live mechanism settings off: %s", e);
+                RobotLog.ww("PPLM3", "live mechanism settings off: %s", e);
             }
-        }, "PPLM2BlueShortAutoCopy live settings");
+        }, "PPLM3RedShortAutoCopy live settings");
         thread.setDaemon(true);
         thread.start();
     }
