@@ -22,8 +22,8 @@ import org.firstinspires.ftc.teamcode.mechanism.mechanismTest.LimelightSensor;
  * Mechanisms are looked up with tryGet, so a part missing from the robot config is skipped
  * and shown on telemetry instead of crashing on init. The Limelight must be in the config.
  */
-@TeleOp(name = "LM2CompTeleopBiobuzz isaiscool", group = "Competition")
-public class newTeleopButtonsImplementationTEST extends OpMode {
+@TeleOp(name = "LM2CompTeleopBiobuzz Blue", group = "Competition")
+public class LM2CompTeleopBlue extends OpMode {
     /** Drive speed while slow mode (gamepad1 RB) is held. */
     static final double SLOW_MODE_SCALE = 0.4;
 
@@ -34,7 +34,7 @@ public class newTeleopButtonsImplementationTEST extends OpMode {
     static final double FLYWHEEL_VELOCITY = 1000;   // ticks/s, tuned target
 
     /** Which alliance's tags the Limelight looks for. */
-    private static final boolean IS_RED = true;
+    private static final boolean IS_RED = false;
 
     private DcMotorEx frontLeft, frontRight, backLeft, backRight;
 

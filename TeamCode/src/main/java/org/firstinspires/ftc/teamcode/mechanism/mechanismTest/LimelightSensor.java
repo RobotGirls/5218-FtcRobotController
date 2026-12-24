@@ -33,7 +33,7 @@ public class LimelightSensor {
     boolean validShooting;
     Telemetry myTelemetry;
     boolean isRed;
-    public static final int[] BLUE_TAGS = {40,43,44};
+    public static final int[] BLUE_TAGS = {39,40,43};
     public static final int[] RED_TAGS = {31,32,36,37};
     int[] targetIds;
 
